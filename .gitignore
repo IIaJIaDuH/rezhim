@@ -1,0 +1,42 @@
+node_modules/
+dist/
+dev-dist/
+.pnpm-store/
+.cache/
+.state/
+.toolchain/
+*.local
+
+# --- нативная сборка: локальное состояние, не исходники ---------------------
+# Всё это создаёт тулчейн и Gradle внутри репозитория, потому что $HOME здесь
+# только для чтения. В индекс попадать не должно.
+.android/
+.config/
+.gradle-home/
+.home/
+.kotlin/
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/
+android/app/src/main/assets/public/
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+
+# Артефакты сборки и ключи подписи: APK не исходники, ключ — секрет.
+artifacts/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+signing.env
+.rezhim-signing/
+
+# ВНИМАНИЕ: до появления этих строк часть перечисленного уже попала в HEAD
+# (32 379 файлов состояния сборки, включая .android/debug.keystore и
+# artifacts/rezhim-debug.apk). .gitignore не отвязывает отслеживаемые файлы:
+# чтобы убрать их из истории, нужен `git rm -r --cached <путь>` и коммит —
+# это вне объёма задачи «не коммитить». Отчёт ведущему это содержит.

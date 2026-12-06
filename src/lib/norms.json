@@ -1,0 +1,37 @@
+{
+  "$comment": "Возрастные нормы режима. Источник — docs/TZ.md §5.2: объединение таблиц NapCoach, BabySleep RU, НМИЦ здоровья детей, Cleveland Clinic, Pampers. Границы возраста в днях, все длительности в минутах. Полоса — только отправная точка: дальше решает история конкретного ребёнка. Правка цифр здесь не требует менять движок.",
+  "meta": {
+    "version": 1,
+    "gridMin": 5,
+    "minutesPerDay": 1440,
+    "clampLo": 0.7,
+    "clampHi": 1.3,
+    "shortNapMin": 45,
+    "daysPerMonth": 30.44,
+    "cycleModeDays": 56,
+    "learningFromDays": 3,
+    "learningFullDays": 14,
+    "learningRecentDays": 7,
+    "regressionMonths": [4, 8, 12, 18],
+    "regressionSpanDays": 15,
+    "regressionFactor": 0.85,
+    "nightDefaultMin": 660,
+    "bedtimeWindow": { "youngFrom": 1140, "youngTo": 1260, "olderFrom": 1140, "olderTo": 1290, "youngAgeDays": 274 }
+  },
+  "bands": [
+    { "id": "0-4w", "label": "0–4 недели", "fromDays": 0, "toDays": 28, "wwMin": 25, "wwMax": 75, "napsMin": 4, "napsMax": 8, "dayMin": 420, "dayMax": 540, "nightMin": 480, "nightMax": 570, "totalMin": 900, "totalMax": 1080 },
+    { "id": "1m", "label": "1 месяц", "fromDays": 28, "toDays": 61, "wwMin": 50, "wwMax": 90, "napsMin": 4, "napsMax": 7, "dayMin": 390, "dayMax": 510, "nightMin": 540, "nightMax": 600, "totalMin": 870, "totalMax": 1050 },
+    { "id": "2m", "label": "2 месяца", "fromDays": 61, "toDays": 92, "wwMin": 50, "wwMax": 100, "napsMin": 4, "napsMax": 5, "dayMin": 300, "dayMax": 420, "nightMin": 570, "nightMax": 630, "totalMin": 870, "totalMax": 1050 },
+    { "id": "3m", "label": "3 месяца", "fromDays": 92, "toDays": 122, "wwMin": 75, "wwMax": 120, "napsMin": 4, "napsMax": 5, "dayMin": 240, "dayMax": 360, "nightMin": 570, "nightMax": 630, "totalMin": 840, "totalMax": 960 },
+    { "id": "4m", "label": "4 месяца", "fromDays": 122, "toDays": 153, "wwMin": 90, "wwMax": 165, "napsMin": 3, "napsMax": 4, "dayMin": 180, "dayMax": 270, "nightMin": 600, "nightMax": 660, "totalMin": 780, "totalMax": 900 },
+    { "id": "5m", "label": "5 месяцев", "fromDays": 153, "toDays": 183, "wwMin": 90, "wwMax": 165, "napsMin": 3, "napsMax": 4, "dayMin": 180, "dayMax": 270, "nightMin": 600, "nightMax": 660, "totalMin": 780, "totalMax": 840 },
+    { "id": "6m", "label": "6 месяцев", "fromDays": 183, "toDays": 214, "wwMin": 120, "wwMax": 180, "napsMin": 3, "napsMax": 3, "dayMin": 160, "dayMax": 210, "nightMin": 600, "nightMax": 660, "totalMin": 780, "totalMax": 870 },
+    { "id": "7-8m", "label": "7–8 месяцев", "fromDays": 214, "toDays": 275, "wwMin": 140, "wwMax": 225, "napsMin": 2, "napsMax": 3, "dayMin": 160, "dayMax": 200, "nightMin": 600, "nightMax": 660, "totalMin": 780, "totalMax": 840 },
+    { "id": "9m", "label": "9 месяцев", "fromDays": 275, "toDays": 305, "wwMin": 150, "wwMax": 240, "napsMin": 2, "napsMax": 2, "dayMin": 120, "dayMax": 180, "nightMin": 630, "nightMax": 660, "totalMin": 780, "totalMax": 840 },
+    { "id": "10-12m", "label": "10–12 месяцев", "fromDays": 305, "toDays": 366, "wwMin": 180, "wwMax": 270, "napsMin": 2, "napsMax": 2, "dayMin": 120, "dayMax": 160, "nightMin": 600, "nightMax": 660, "totalMin": 720, "totalMax": 822 },
+    { "id": "13-15m", "label": "13–15 месяцев", "fromDays": 366, "toDays": 457, "wwMin": 195, "wwMax": 330, "napsMin": 1, "napsMax": 2, "dayMin": 100, "dayMax": 150, "nightMin": 570, "nightMax": 660, "totalMin": 720, "totalMax": 840 },
+    { "id": "16-18m", "label": "16–18 месяцев", "fromDays": 457, "toDays": 549, "wwMin": 300, "wwMax": 360, "napsMin": 1, "napsMax": 2, "dayMin": 90, "dayMax": 180, "nightMin": 600, "nightMax": 660, "totalMin": 720, "totalMax": 840 },
+    { "id": "18m-2y", "label": "18 месяцев – 2 года", "fromDays": 549, "toDays": 731, "wwMin": 300, "wwMax": 390, "napsMin": 1, "napsMax": 1, "dayMin": 90, "dayMax": 150, "nightMin": 660, "nightMax": 720, "totalMin": 660, "totalMax": 840 },
+    { "id": "2-3y", "label": "2–3 года", "fromDays": 731, "toDays": 1096, "wwMin": 300, "wwMax": 390, "napsMin": 1, "napsMax": 1, "dayMin": 80, "dayMax": 150, "nightMin": 660, "nightMax": 720, "totalMin": 660, "totalMax": 780 }
+  ]
+}

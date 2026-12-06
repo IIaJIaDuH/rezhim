@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1796496960836,
+      "tag": "0000_dusty_doomsday",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1796500112201,
+      "tag": "0001_magenta_zarda",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1796503558952,
+      "tag": "0002_smooth_warlock",
+      "breakpoints": true
+    }
+  ]
+}

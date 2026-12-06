@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Иконка уведомления. Android требует монохромный силуэт: система сама
+     подкрашивает его акцентом из plugins.LocalNotifications.iconColor.
+     Полумесяц — тот же мотив, что «лунный полевой дневник» в UI.
+     Дуга 270° по внешней окружности (r=9.8, центр 12,12) и обратная дуга
+     «выкуса» (r=7.9) — замкнутая фигура без самопересечений. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2.2 A9.8,9.8 0 1 0 21.8,12 A7.9,7.9 0 0 1 12,2.2 Z" />
+</vector>

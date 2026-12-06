@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+/* «Лунный полевой дневник» — docs/DESIGN.md §2. Ночь меняет только переменные. */
+:root {
+  --bg: #f2f5f8;
+  --surface: #ffffff;
+  --line: #dce3ea;
+  --ink: #213449;
+  --muted: #66788a;
+  --accent: #54789a;
+  --accent-ink: #ffffff;
+  --warn: #8a6a3f;
+  color-scheme: light;
+}
+
+html.night {
+  --bg: #151e2b;
+  --surface: #1c2836;
+  --line: #2a3949;
+  --ink: #e6edf5;
+  --muted: #93a6ba;
+  --accent: #7fa3c6;
+  --accent-ink: #101a26;
+  --warn: #c9a86a;
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  /* нижняя панель + safe area: контент не заезжает под неё */
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Сбросы типографики — в @layer base: утилиты Tailwind тоже живут в слое и
+   иначе проигрывают unlayered-правилу, из-за чего text-[…], font-medium и
+   цвет кнопок не применялись вовсе (у A-кнопок наследовался цвет текста). */
+@layer base {
+  button {
+    font: inherit;
+    color: inherit;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+
+  /* 16 px минимум: меньше — iOS зумит страницу на фокусе. */
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* крупные цели: тач ≥ 48 px (docs/DESIGN.md §4) */
+.tap {
+  min-height: 48px;
+}
+
+/* ни один контрол не мельче 48 px — в том числе ссылки внутри текста */
+:where(button, select, textarea, a, input:not([type="checkbox"]):not([type="radio"]):not([type="file"])) {
+  min-height: 48px;
+}
+
+:where(button, [role="tab"]) {
+  min-width: 48px;
+}
+
+input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--accent);
+}
+
+dialog {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 16px;
+  padding: 0;
+  max-width: min(92vw, 420px);
+}
+
+dialog::backdrop {
+  background: rgb(12 20 30 / 45%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

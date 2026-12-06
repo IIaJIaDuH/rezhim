@@ -1,0 +1,51 @@
+# Не устанавливать до явного «Да» и замены ВСЕХ __PLACEHOLDER__.
+# Имена env сверить с настоящими apps/server/package.json и docs/DEPLOY.md.
+[Unit]
+Description=Сервер семейной синхронизации «Режима»
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=rezhim
+Group=rezhim
+WorkingDirectory=/opt/rezhim/current/apps/server
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/rezhim/server.env
+# Проверка обязательных секретов и безопасного proxy-режима, без сети и доступа к БД.
+ExecStartPre=__NODE_BIN__ /opt/rezhim/current/deploy/check-server-env.mjs
+# Фиксируем bind/БД/proxy-безопасность после EnvironmentFile: внешний адрес не включается.
+ExecStart=/usr/bin/env REZHIM_HOST=127.0.0.1 REZHIM_PORT=8787 REZHIM_DB=/var/lib/rezhim/rezhim.sqlite REZHIM_ALLOW_LOOPBACK_SETUP=false REZHIM_TRUST_PROXY=true REZHIM_PUSH_ALLOW_PRIVATE_ENDPOINTS=false __NODE_BIN__ /opt/rezhim/current/apps/server/dist/index.js
+UMask=0077
+StateDirectory=rezhim
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/rezhim
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGTERM
+
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+# Не включать MemoryDenyWriteExecute: Node/V8 использует JIT.
+# Исходящие HTTPS нужны Web Push; запрет всех IP здесь сломал бы его.
+
+[Install]
+WantedBy=multi-user.target
