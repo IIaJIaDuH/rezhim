@@ -28,7 +28,7 @@ export default function Plan({ data, now }: ScreenBase) {
   if (!snapshot || !child) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium">План</h1>
+        <h1 className="text-[22px] font-medium leading-tight">План</h1>
         <Empty title="Плана ещё нет" hint="Заполните «Настройки»: дата родов, подъём и отбой. План строится по ним и по записанному сну." />
       </div>
     )
@@ -44,7 +44,7 @@ export default function Plan({ data, now }: ScreenBase) {
   if (cycleMode(child, now)) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium">План</h1>
+        <h1 className="text-[22px] font-medium leading-tight">План</h1>
         <Empty
           title="До 8 недель плана по часам нет"
           hint="Цикл «поел → пободрствовал → засыпает». Следите за окном на экране «Сейчас»; почасовой план появится после 8 недель."
@@ -59,7 +59,7 @@ export default function Plan({ data, now }: ScreenBase) {
   if (dayPlan.error) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium">План</h1>
+        <h1 className="text-[22px] font-medium leading-tight">План</h1>
         <Empty title="План этих суток не построить" hint={`${dayPlan.error}. Поправьте «Настройки» или запишите сон.`} />
       </div>
     )
@@ -68,7 +68,7 @@ export default function Plan({ data, now }: ScreenBase) {
   if (resolved === null) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium">План</h1>
+        <h1 className="text-[22px] font-medium leading-tight">План</h1>
         <Loading rows={3} />
       </div>
     )
@@ -102,7 +102,7 @@ export default function Plan({ data, now }: ScreenBase) {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-[22px] font-medium">План</h1>
+        <h1 className="text-[22px] font-medium leading-tight">План</h1>
         <p className="min-w-0 text-[14px] text-[var(--muted)]">
           подъём {Number.isFinite(anchors.riseAt) ? clockOnAxis(anchors.riseAt) : toHHMM(parseHHMM(child.riseTime))} · отбой{' '}
           {clockOnAxis(blocks.find((b) => b.kind === 'night')?.start ?? parseHHMM(child.bedtime))}
@@ -145,7 +145,7 @@ export default function Plan({ data, now }: ScreenBase) {
 
       <section className="flex flex-col gap-2 border-t border-[var(--line)] pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[16px] font-medium">Сутки</h2>
+          <h2 className="eyebrow">Сутки</h2>
           <button type="button" onClick={() => setTravelOpen(true)} className={buttonClass}>
             Выезд
           </button>
@@ -184,7 +184,7 @@ export default function Plan({ data, now }: ScreenBase) {
       </section>
 
       <section className="flex flex-col gap-2 border-t border-[var(--line)] pt-4">
-        <h2 className="text-[16px] font-medium">Факт сегодня</h2>
+        <h2 className="eyebrow">Факт сегодня</h2>
         <dl className="grid grid-cols-2 gap-2 text-[14px] sm:grid-cols-4">
           <Stat label="сон всего" value={durationText(actual.total)} norm={`${band.totalMin}–${band.totalMax} мин`} />
           <Stat label="сон днём" value={durationText(actual.day)} norm={`${band.dayMin}–${band.dayMax} мин`} />
@@ -241,7 +241,7 @@ function CompensationSection({
   if (options.length === 0) return null
   return (
     <section className="flex flex-col gap-2 border-t border-[var(--line)] pt-4">
-      <h2 className="text-[16px] font-medium">Короткий сон — два выхода</h2>
+      <h2 className="eyebrow">Короткий сон — два выхода</h2>
       <p className="text-[14px] text-[var(--muted)]">
         сон {durationText(base.filter((b) => b.kind === 'nap')[shortIndex]?.minutes ?? 0)} — короче {SHORT_NAP_MIN} мин. Оба варианта пересобирают остаток дня.
       </p>
@@ -296,7 +296,7 @@ function TravelDialog({
           <input id="travel-min" className={inputClass} inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
         </Field>
         {invalid ? <p className="text-[14px] text-[var(--warn)]">проверьте время и длительность</p> : null}
-        <button type="submit" disabled={invalid} className="tap min-h-[48px] rounded-xl bg-[var(--accent)] text-[16px] text-[var(--accent-ink)] disabled:opacity-60">
+        <button type="submit" disabled={invalid} className="tap min-h-[48px] rounded-xl primary text-[16px] disabled:opacity-60">
           Пересобрать день
         </button>
       </form>

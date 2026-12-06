@@ -99,7 +99,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
   if (!snapshot || !child) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium">Сейчас</h1>
+        <h1 className="text-[22px] font-medium leading-tight">Сейчас</h1>
         <Empty title="Данных ещё нет" hint="Заполните «Настройки»: имя, дату родов, подъём и отбой. Тогда здесь появится состояние дня." />
       </div>
     )
@@ -108,7 +108,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
   if (!child.birthAt) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium">Сейчас</h1>
+        <h1 className="text-[22px] font-medium leading-tight">Сейчас</h1>
         <Empty title="Нужен профиль" hint="Заполните «Настройки»: дату родов, подъём и отбой. Тогда здесь появится состояние дня." />
       </div>
     )
@@ -117,7 +117,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
   if (isFutureDay(child.birthAt, now)) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium">Сейчас</h1>
+        <h1 className="text-[22px] font-medium leading-tight">Сейчас</h1>
         <Empty title="Режим ещё не считается" hint="Дата родов ещё не наступила (она в будущем) — окна и план считать не от чего." />
       </div>
     )
@@ -200,10 +200,10 @@ export default function Now({ data, now, undo }: ScreenBase) {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-[22px] font-medium">Сейчас</h1>
-        <p className="text-[14px] text-[var(--muted)]">
-          {child.name || 'ребёнок'} · {ageText(child.birthAt, now)}
+      <header className="flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="text-[22px] font-medium leading-tight">Сейчас</h1>
+        <p className="min-w-0 break-words text-right text-[14px] leading-tight text-[var(--muted)]">
+          {child.name || 'ребёнок'} · <span className="tabular-nums">{ageText(child.birthAt, now)}</span>
         </p>
       </header>
 
@@ -219,8 +219,12 @@ export default function Now({ data, now, undo }: ScreenBase) {
               </li>
             ))}
           </ol>
-          <p className="text-[32px] font-medium tabular-nums">
-            {lastFeed ? `с кормления ${elapsed(Date.parse(lastFeed.at), now)}` : 'кормлений ещё нет'}
+          {/* Нет кормлений — нет и счёта: прочерк не притворяется идущим таймером. */}
+          <p className={lastFeed ? 'state' : 'state text-[var(--muted)]'}>
+            {lastFeed ? elapsed(Date.parse(lastFeed.at), now) : '—'}
+          </p>
+          <p className="-mt-2 text-[14px] text-[var(--muted)]">
+            {lastFeed ? 'с последнего кормления' : 'кормлений ещё нет'}
           </p>
           <p className="text-[14px] text-[var(--muted)]">
             окно бодрствования по возрасту — около {clock(windowMin)}; считаем его, но не превращаем в часы
@@ -230,28 +234,32 @@ export default function Now({ data, now, undo }: ScreenBase) {
         <section className="flex flex-col items-center gap-4">
           <Arc
             progress={running ? 0 : progress}
-            label={elapsed(sinceMs, now)}
-            sub={running ? 'спит' : `бодрствует из ${clock(windowMin)} окна`}
+            ariaLabel={`${running ? 'Спит' : 'Бодрствует'} ${elapsed(sinceMs, now)}`}
           />
-          <p className="text-[16px]">
-            {running ? 'Спит' : 'Бодрствует'}{' '}
-            <span className="tabular-nums">
-              {running ? elapsed(sinceMs, now) : `${elapsed(sinceMs, now)} из ${clock(windowMin)}`}
-            </span>
+          <p className="state text-balance">
+            <span className="mr-1 align-baseline text-[15px] font-normal tracking-normal text-[var(--muted)]">
+              {running ? 'Спит' : 'Бодрствует'}
+            </span>{' '}
+            <span className="tabular-nums">{elapsed(sinceMs, now)}</span>
           </p>
           {running ? (
             planWake !== null ? (
-              <p className="text-[14px] text-[var(--muted)]">
+              <p className="-mt-2 text-[14px] text-[var(--muted)]">
                 план этого сна — подъём около <span className="tabular-nums">{clock(planWake)}</span>
               </p>
             ) : null
           ) : (
-            <p className="text-[14px] text-[var(--muted)]">
-              пора укладывать около <span className="tabular-nums">{clock(settle.ideal)}</span>{' '}
-              <span className="tabular-nums">
-                ({clock(settle.earliest)}–{clock(settle.latest)})
-              </span>
-            </p>
+            <div className="-mt-2 flex flex-col items-center gap-1 text-[14px] text-[var(--muted)]">
+              <p>
+                из <span className="tabular-nums">{clock(windowMin)}</span>
+              </p>
+              <p>
+                пора укладывать около <span className="tabular-nums">{clock(settle.ideal)}</span>{' '}
+                <span className="tabular-nums">
+                  ({clock(settle.earliest)}–{clock(settle.latest)})
+                </span>
+              </p>
+            </div>
           )}
           {settle.regression ? (
             <p className="text-[14px] text-[var(--muted)]">возраст частых пробуждений — окна короче, это норма этапа</p>
@@ -267,7 +275,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
               type="button"
               onClick={() => setKindChoice(k)}
               aria-pressed={kind === k}
-              className="tap flex-1 rounded-xl border border-[var(--line)] text-[14px] text-[var(--muted)] aria-pressed:border-[var(--accent)] aria-pressed:text-[var(--ink)]"
+              className="tap tile flex-1 rounded-xl text-[14px] aria-pressed:font-medium"
             >
               {k === 'nap' ? 'дневной сон' : 'ночной сон'}
             </button>
@@ -277,7 +285,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
           type="button"
           onClick={() => void toggleSleep()}
           disabled={busy}
-          className="tap h-20 rounded-2xl bg-[var(--accent)] text-[22px] font-medium text-[var(--accent-ink)] disabled:opacity-60"
+          className="tap primary h-[76px] w-full rounded-2xl disabled:opacity-60"
         >
           {busy ? 'записываем…' : running ? 'Проснулся' : 'Заснул'}
         </button>
@@ -287,7 +295,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
       </section>
 
       <section className="flex flex-col gap-2 border-t border-[var(--line)] pt-4">
-        <h2 className="text-[16px] font-medium">Кормление</h2>
+        <h2 className="eyebrow">Кормление</h2>
         {timer ? (
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3">
             <p className="min-w-[8rem] flex-1 text-[16px]">
@@ -297,7 +305,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
               type="button"
               onClick={() => void stopFeedTimer()}
               disabled={busy}
-              className="tap rounded-xl bg-[var(--accent)] px-4 text-[16px] text-[var(--accent-ink)] disabled:opacity-60"
+              className="tap rounded-xl primary px-4 text-[16px] disabled:opacity-60"
             >
               Записать
             </button>
@@ -307,26 +315,26 @@ export default function Now({ data, now, undo }: ScreenBase) {
                 writeTimer(null)
                 setTimer(null)
               }}
-              className="tap rounded-xl border border-[var(--line)] px-4 text-[16px] text-[var(--muted)]"
+              className="tap rounded-xl px-4 text-[16px] text-[var(--muted)]"
             >
               Отмена
             </button>
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => startFeedTimer('breast_l')} className="tap rounded-xl border border-[var(--line)] text-[16px]">
+            <button type="button" onClick={() => startFeedTimer('breast_l')} className="tap tile rounded-xl text-[16px]">
               ГВ слева
             </button>
-            <button type="button" onClick={() => startFeedTimer('breast_r')} className="tap rounded-xl border border-[var(--line)] text-[16px]">
+            <button type="button" onClick={() => startFeedTimer('breast_r')} className="tap tile rounded-xl text-[16px]">
               ГВ справа
             </button>
           </div>
         )}
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => setFeedDialog('bottle')} className="tap rounded-xl border border-[var(--line)] text-[16px]">
+          <button type="button" onClick={() => setFeedDialog('bottle')} className="tap tile rounded-xl text-[16px]">
             Бутылка
           </button>
-          <button type="button" onClick={() => setFeedDialog('solid')} className="tap rounded-xl border border-[var(--line)] text-[16px]">
+          <button type="button" onClick={() => setFeedDialog('solid')} className="tap tile rounded-xl text-[16px]">
             Прикорм
           </button>
         </div>
@@ -340,7 +348,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
       </section>
 
       <section className="flex flex-col gap-2 border-t border-[var(--line)] pt-4">
-        <h2 className="text-[16px] font-medium">Подгузник</h2>
+        <h2 className="eyebrow">Подгузник</h2>
         <div className="grid grid-cols-3 gap-2">
           {(['wet', 'dirty', 'mixed'] as const).map((k) => (
             <button
@@ -348,7 +356,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
               type="button"
               disabled={busy}
               onClick={() => void quickDiaper(k)}
-              className="tap rounded-xl border border-[var(--line)] text-[14px] disabled:opacity-60"
+              className="tap tile rounded-xl text-[14px] disabled:opacity-60"
             >
               {DIAPER_KIND_LABEL[k]}
             </button>
@@ -438,7 +446,7 @@ function FeedDialog({
         <button
           type="submit"
           disabled={saving || invalid}
-          className="tap rounded-xl bg-[var(--accent)] text-[16px] text-[var(--accent-ink)] disabled:opacity-60"
+          className="tap rounded-xl primary text-[16px] disabled:opacity-60"
         >
           {saving ? 'записываем…' : 'Записать'}
         </button>

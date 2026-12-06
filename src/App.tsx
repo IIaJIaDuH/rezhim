@@ -92,7 +92,7 @@ export default function App() {
               id={`panel-${tab}`}
               role="tabpanel"
               aria-labelledby={`tab-${tab}`}
-              className="mx-auto w-full max-w-[420px] px-4 pt-6 pb-10 md:max-w-[680px] lg:max-w-[960px]"
+              className="mx-auto w-full max-w-[430px] px-5 pt-7 pb-10 md:max-w-[700px] lg:max-w-[980px]"
             >
               {tab === 'now' ? <Now {...base} /> : null}
               {tab === 'plan' ? <Plan {...base} /> : null}
@@ -107,7 +107,7 @@ export default function App() {
           <nav
             aria-label="Разделы"
             role="tablist"
-            className="grid grid-cols-5 gap-x-0.5 border-t border-[var(--line)] bg-[var(--surface)] pb-[env(safe-area-inset-bottom)]"
+            className="tabbar sticky bottom-0 grid grid-cols-5 pb-[env(safe-area-inset-bottom)]"
           >
             {TABS.map((t, index) => (
               <button
@@ -125,7 +125,7 @@ export default function App() {
                 // стрелки работают внутри группы.
                 onClick={() => setTab(t.id)}
                 onKeyDown={(event) => onTabKey(event, index)}
-                className="tap flex min-w-0 items-center justify-center px-0.5 text-[11px] leading-tight tracking-tighter text-[var(--muted)] md:text-[13px] aria-selected:font-medium aria-selected:text-[var(--ink)]"
+                className="tab tap flex min-w-0 flex-col items-center justify-center px-0.5 pt-2 pb-1 text-[11px] leading-tight tracking-tight text-[var(--muted)] md:text-[13px] aria-selected:font-medium"
               >
                 {t.label}
               </button>

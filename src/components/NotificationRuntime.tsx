@@ -205,7 +205,7 @@ export function useNotificationRuntime(): NotificationRuntimeValue {
 /* ------------------------------------------------------------ контролы */
 
 const buttonClass = 'tap min-h-[48px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-[16px] disabled:opacity-60'
-const primaryClass = 'tap min-h-[48px] rounded-xl bg-[var(--accent)] text-[16px] text-[var(--accent-ink)] disabled:opacity-60'
+const primaryClass = 'tap min-h-[48px] rounded-xl primary text-[16px] disabled:opacity-60'
 
 /** Блок «Уведомления» для экрана «Настройки». Ничего не спрашивает сам:
  *  каждая кнопка — явное действие родителя. Честно показывает: платформа,
@@ -217,7 +217,7 @@ export function NotificationControls(): ReactNode {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="notif-heading">
-      <h2 id="notif-heading" className="text-[16px] font-medium">
+      <h2 id="notif-heading" className="eyebrow">
         Уведомления
       </h2>
 
@@ -249,7 +249,7 @@ export function NotificationControls(): ReactNode {
       )}
 
       <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-3">
-        <h3 className="text-[16px] font-medium">Push на iPhone и в браузере</h3>
+        <h3 className="eyebrow">Push на iPhone и в браузере</h3>
         {push.unsupportedReason !== null ? (
           <p className="text-[14px] text-[var(--muted)]">{push.unsupportedReason}</p>
         ) : (

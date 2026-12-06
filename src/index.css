@@ -1,27 +1,36 @@
 @import "tailwindcss";
 
-/* «Лунный полевой дневник» — docs/DESIGN.md §2. Ночь меняет только переменные. */
+/* «Ночь и тепло» — docs/DESIGN.md §2. Ночная основа, тёплый янтарный акцент,
+ * крупное состояние ребёнка. День — тёплая бумага, ночь — почти чёрная. */
 :root {
-  --bg: #f2f5f8;
+  --bg: #fbf7f1;
   --surface: #ffffff;
-  --line: #dce3ea;
-  --ink: #213449;
-  --muted: #66788a;
-  --accent: #54789a;
-  --accent-ink: #ffffff;
-  --warn: #8a6a3f;
+  --line: #e7dfd3;
+  --ink: #1e1a16;
+  --muted: #6e6357;
+  --accent: #a9561f;
+  --accent-ink: #fff8f2;
+  --warn: #8a5320;
+  --glow: 169 86 31;
+  /* Подложка нижней ленты: полупрозрачная, чтобы работал backdrop-filter. */
+  --tabbar-bg: color-mix(in srgb, var(--bg) 88%, transparent);
+  /* Затемнение под диалогом: тёплое днём, почти чёрное ночью. */
+  --backdrop: rgb(30 26 22 / 45%);
   color-scheme: light;
 }
 
 html.night {
-  --bg: #151e2b;
-  --surface: #1c2836;
-  --line: #2a3949;
-  --ink: #e6edf5;
-  --muted: #93a6ba;
-  --accent: #7fa3c6;
-  --accent-ink: #101a26;
-  --warn: #c9a86a;
+  --bg: #12100e;
+  --surface: #1b1815;
+  --line: #302a24;
+  --ink: #f3ede4;
+  --muted: #a79a8a;
+  --accent: #e4a05c;
+  --accent-ink: #241a10;
+  --warn: #e9b878;
+  --glow: 228 160 92;
+  --tabbar-bg: color-mix(in srgb, var(--surface) 86%, transparent);
+  --backdrop: rgb(0 0 0 / 70%);
   color-scheme: dark;
 }
 
@@ -30,7 +39,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  font-feature-settings: "tnum" 1, "cv11" 1;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -101,12 +111,86 @@ dialog {
 }
 
 dialog::backdrop {
-  background: rgb(12 20 30 / 45%);
+  background: var(--backdrop);
 }
 
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Тёплое свечение под главным состоянием: единственный «объём» в приложении. */
+html.night body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 46dvh;
+  background: radial-gradient(120% 80% at 50% 0%, rgb(var(--glow) / 18%), transparent 70%);
+  pointer-events: none;
+}
+
+/* Компонентные классы — в @layer components: unlayered-правило бьёт утилиты
+   Tailwind (утилиты живут в слое), из-за чего text-[16px] и disabled:opacity-60
+   на кнопках не применялись. В слое приоритет отдан утилитам. */
+@layer components {
+  /* Подпись раздела: мелко, тихо, без капса. */
+  .eyebrow {
+    font-size: 13px;
+    letter-spacing: 0.01em;
+    color: var(--muted);
+  }
+
+  /* Крупное состояние: цифры первыми, единицы тише. */
+  .state {
+    font-size: clamp(44px, 13vw, 64px);
+    line-height: 1;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Главное действие: одно на экран, на всю ширину, тёплое. */
+  .primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    box-shadow: 0 10px 30px -14px rgb(var(--glow) / 70%);
+  }
+
+  /* Тихая кнопка-плитка. */
+  .tile {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .tile[aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Нижняя лента вкладок: просвечивает фон, тёплый маркер активной. */
+  .tabbar {
+    border-top: 1px solid var(--line);
+    background: var(--tabbar-bg);
+    backdrop-filter: blur(6px);
+  }
+
+  .tab[aria-selected="true"] {
+    color: var(--ink);
+  }
+
+  .tab[aria-selected="true"]::after {
+    content: "";
+    display: block;
+    width: 18px;
+    height: 2px;
+    margin: 5px auto 0;
+    border-radius: 2px;
+    background: var(--accent);
   }
 }

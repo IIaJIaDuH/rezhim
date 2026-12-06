@@ -20,7 +20,7 @@ export default function Statistics({ data, now }: ScreenBase) {
   if (!snapshot || !snapshot.child) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium">Статистика</h1>
+        <h1 className="text-[22px] font-medium leading-tight">Статистика</h1>
         <Empty title="Считать пока нечего" hint="Запишите сон, кормление или подгузник — здесь появятся суммы против возрастных норм." />
       </div>
     )
@@ -33,7 +33,7 @@ export default function Statistics({ data, now }: ScreenBase) {
   if (stat.daysWithData === 0) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium">Статистика</h1>
+        <h1 className="text-[22px] font-medium leading-tight">Статистика</h1>
         <Ranges range={range} setRange={setRange} />
         <Empty
           title={`За последние ${range} ${plural(range, ['сутки', 'суток', 'суток'])} записей нет`}
@@ -47,7 +47,7 @@ export default function Statistics({ data, now }: ScreenBase) {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-[22px] font-medium">Статистика</h1>
+        <h1 className="text-[22px] font-medium leading-tight">Статистика</h1>
         <p className="text-[14px] text-[var(--muted)]">
           {stat.daysWithData} {plural(stat.daysWithData, ['сутки', 'суток', 'суток'])} с записями
         </p>
@@ -78,7 +78,7 @@ export default function Statistics({ data, now }: ScreenBase) {
 
       {range > 1 ? (
         <section className="flex flex-col gap-1 border-t border-[var(--line)] pt-4">
-          <h2 className="text-[16px] font-medium">По суткам</h2>
+          <h2 className="eyebrow">По суткам</h2>
           <ul className="divide-y divide-[var(--line)]">
             {[...stat.days].reverse().map((d) => (
               <li key={d.start} className="flex items-baseline gap-3 py-2 text-[14px]">
@@ -93,7 +93,7 @@ export default function Statistics({ data, now }: ScreenBase) {
         </section>
       ) : (
         <section className="flex flex-col gap-1 border-t border-[var(--line)] pt-4">
-          <h2 className="text-[16px] font-medium">Сегодня</h2>
+          <h2 className="eyebrow">Сегодня</h2>
           <p className="text-[14px] text-[var(--muted)]">
             {dayLabel(stat.days[0]?.start ?? now, now)}: сон {durationText(stat.days[0]?.sleep ?? 0)}, днём{' '}
             {durationText(stat.days[0]?.day ?? 0)}, ночью {durationText(stat.days[0]?.night ?? 0)}
@@ -159,7 +159,7 @@ function Stat({ label, value, norm, status }: { label: string; value: string; no
 function Norms({ band }: { band: Band }) {
   return (
     <section className="flex flex-col gap-1 border-t border-[var(--line)] pt-4">
-      <h2 className="text-[16px] font-medium">Нормы возраста</h2>
+      <h2 className="eyebrow">Нормы возраста</h2>
       <p className="text-[14px] text-[var(--muted)]">
         окно {band.wwMin}–{band.wwMax} мин · {band.napsMin}–{band.napsMax} {plural(band.napsMax, ['сон', 'сна', 'снов'])} ·
         днём {band.dayMin}–{band.dayMax} мин · ночь {band.nightMin}–{band.nightMax} мин · всего{' '}

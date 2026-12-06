@@ -85,7 +85,7 @@ export default function Journal({ data, now, undo }: ScreenBase) {
   if (!snapshot) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium">Журнал</h1>
+        <h1 className="text-[22px] font-medium leading-tight">Журнал</h1>
         <Empty title="Записей ещё нет" hint="Первый сон записывается кнопкой внизу «Сейчас», там же кормление и подгузник." />
       </div>
     )
@@ -106,7 +106,7 @@ export default function Journal({ data, now, undo }: ScreenBase) {
   return (
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-[22px] font-medium">Журнал</h1>
+        <h1 className="text-[22px] font-medium leading-tight">Журнал</h1>
         <p className="text-[14px] text-[var(--muted)]">
           {rows.length} {plural(rows.length, ['запись', 'записи', 'записей'])}
         </p>
@@ -131,7 +131,7 @@ export default function Journal({ data, now, undo }: ScreenBase) {
       ) : (
         groups.map(([day, list]) => (
           <section key={day} className="flex flex-col gap-1">
-            <h2 className="text-[16px] font-medium text-[var(--muted)]">
+            <h2 className="eyebrow">
               {dayLabel(day, now)} · {list.length} {plural(list.length, ['запись', 'записи', 'записей'])}
             </h2>
             <ul className="divide-y divide-[var(--line)]">
@@ -294,7 +294,10 @@ function EditDialog({
                   note: noteText,
                 }
               : {}),
-          }).finally(() => setSaving(false))
+          })
+            // ошибку уже показал родитель: гасим, иначе всплывает unhandled rejection
+            .catch(() => undefined)
+            .finally(() => setSaving(false))
         }}
       >
         <Field label={row.type === 'sleep' ? 'Начало' : 'Время'} htmlFor="edit-at">
@@ -346,7 +349,7 @@ function EditDialog({
           <button
             type="submit"
             disabled={saving}
-            className="tap flex-1 rounded-xl bg-[var(--accent)] text-[16px] text-[var(--accent-ink)] disabled:opacity-60"
+            className="tap flex-1 rounded-xl primary text-[16px] disabled:opacity-60"
           >
             {saving ? 'сохраняем…' : 'Сохранить'}
           </button>

@@ -51,7 +51,7 @@ export default function Settings({ data, now }: ScreenBase) {
   if (!snapshot) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium">Настройки</h1>
+        <h1 className="text-[22px] font-medium leading-tight">Настройки</h1>
         <Empty title="Данных ещё нет" hint="База пуста. Заполните профиль ребёнка — окна и план появятся сразу." />
       </div>
     )
@@ -117,14 +117,14 @@ export default function Settings({ data, now }: ScreenBase) {
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-[22px] font-medium">Настройки</h1>
+        <h1 className="text-[22px] font-medium leading-tight">Настройки</h1>
         <p className="text-[14px] text-[var(--muted)]">план опирается на историю на {Math.round(weight * 100)} %</p>
       </header>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-[16px] font-medium">Ребёнок</h2>
+        <h2 className="eyebrow">Ребёнок</h2>
         <Field label="Имя" htmlFor="child-name">
-          <input id="child-name" className={inputClass} value={child.name} onChange={(e) => set({ name: e.target.value })} />
+          <input id="child-name" className={inputClass} maxLength={40} value={child.name} onChange={(e) => set({ name: e.target.value })} />
         </Field>
         <Field label="Дата родов" htmlFor="child-birth">
           <input
@@ -182,7 +182,7 @@ export default function Settings({ data, now }: ScreenBase) {
       </section>
 
       <section className="flex flex-col gap-3 border-t border-[var(--line)] pt-4">
-        <h2 className="text-[16px] font-medium">Режим</h2>
+        <h2 className="eyebrow">Режим</h2>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Подъём" htmlFor="rise">
             <input id="rise" type="time" step={300} className={inputClass} value={child.riseTime} onChange={(e) => set({ riseTime: e.target.value })} />
@@ -229,7 +229,7 @@ export default function Settings({ data, now }: ScreenBase) {
       </section>
 
       <section className="flex flex-col gap-3 border-t border-[var(--line)] pt-4">
-        <h2 className="text-[16px] font-medium">Тема и тихие часы</h2>
+        <h2 className="eyebrow">Тема и тихие часы</h2>
         <div className="flex gap-2" role="group" aria-label="Тема">
           {THEMES.map((t) => (
             <button
@@ -255,7 +255,7 @@ export default function Settings({ data, now }: ScreenBase) {
       </section>
 
       <section className="flex flex-col gap-3 border-t border-[var(--line)] pt-4">
-        <h2 className="text-[16px] font-medium">Уведомления</h2>
+        <h2 className="eyebrow">Уведомления</h2>
         {NOTIFICATIONS.map((n) => (
           <Toggle
             key={n.id}
@@ -279,7 +279,7 @@ export default function Settings({ data, now }: ScreenBase) {
 
 
       <section className="flex flex-col gap-3 border-t border-[var(--line)] pt-4">
-        <h2 className="text-[16px] font-medium">Перенос данных</h2>
+        <h2 className="eyebrow">Перенос данных</h2>
         <p className="text-[14px] text-[var(--muted)]">
           JSON — полная выгрузка: настройки, все записи (включая удалённые) и аудит. CSV — одна таблица для педиатра.
           Импорт JSON заменяет содержимое базы, поэтому спрашиваем подтверждение.
@@ -327,7 +327,7 @@ export default function Settings({ data, now }: ScreenBase) {
           type="button"
           onClick={() => void save()}
           disabled={saving || draft === null}
-          className="tap flex-1 rounded-xl bg-[var(--accent)] text-[16px] text-[var(--accent-ink)] disabled:opacity-60"
+          className="tap flex-1 rounded-xl primary text-[16px] disabled:opacity-60"
         >
           {saving ? 'сохраняем…' : draft === null ? 'нет изменений' : 'Сохранить'}
         </button>
@@ -371,7 +371,7 @@ export default function Settings({ data, now }: ScreenBase) {
               <button
                 type="button"
                 onClick={() => void runImport(importState.text)}
-                className="tap flex-1 rounded-xl bg-[var(--accent)] text-[16px] text-[var(--accent-ink)]"
+                className="tap flex-1 rounded-xl primary text-[16px]"
               >
                 Заменить
               </button>

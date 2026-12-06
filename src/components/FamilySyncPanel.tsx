@@ -54,7 +54,7 @@ export default function FamilySyncPanel({ client }: { client: FamilySyncClient }
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-4 text-[var(--ink)]">
       <header>
-        <h2 id={`${id}-title`} className="text-[22px] font-medium">Семья и синхронизация</h2>
+        <h2 id={`${id}-title`} className="text-[22px] font-medium leading-tight">Семья и синхронизация</h2>
         <p className="mt-2 text-sm text-[var(--muted)]">Без подключения всё работает на этом устройстве. Отправка записей на сервер начнётся только после вашего действия.</p>
       </header>
       <div aria-live="polite" aria-atomic="true">
@@ -89,7 +89,7 @@ export default function FamilySyncPanel({ client }: { client: FamilySyncClient }
             <input id={`${id}-invite`} type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={inviteCode} onChange={(event) => setInviteCode(event.target.value.replace(/\D/g, ''))} autoComplete="off" className={control} required disabled={disabled} aria-describedby={`${id}-secret-help`} />
           </div>}
           <p id={`${id}-secret-help`} className="text-sm text-[var(--muted)]">Код и токен настройки не сохраняются. После попытки подключения поле очищается.</p>
-          <button type="submit" disabled={disabled} className={`${button} w-full bg-[var(--accent)] text-[var(--accent-ink)]`}>{sync.actionPending ? 'Подключаем…' : mode === 'create' ? 'Создать семью и включить обмен' : 'Присоединиться и включить обмен'}</button>
+          <button type="submit" disabled={disabled} className={`${button} primary w-full`}>{sync.actionPending ? 'Подключаем…' : mode === 'create' ? 'Создать семью и включить обмен' : 'Присоединиться и включить обмен'}</button>
         </form>
       )}
       {sync.connected && (
@@ -100,7 +100,7 @@ export default function FamilySyncPanel({ client }: { client: FamilySyncClient }
             {sync.members.length ? sync.members.map((member) => <li key={member.id}>{member.name}{member.id === sync.member?.id ? ' — это устройство' : ' — второй родитель'}</li>) : <li>Список участников ещё не получен.</li>}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={disabled} onClick={() => void run(sync.sync)} className={`${button} bg-[var(--accent)] text-[var(--accent-ink)]`}>Синхронизировать сейчас</button>
+            <button type="button" disabled={disabled} onClick={() => void run(sync.sync)} className={`${button} primary`}>Синхронизировать сейчас</button>
             <button type="button" disabled={disabled} onClick={() => void run(sync.connect)} className={button}>Проверить доступ</button>
             <button type="button" disabled={disabled || sync.members.length >= 2} onClick={() => void run(sync.inviteFamily)} className={button}>Создать приглашение</button>
             <button type="button" disabled={busy} onClick={() => void run(sync.disconnect)} className={button}>Отключить устройство</button>

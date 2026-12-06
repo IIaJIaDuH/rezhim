@@ -30,8 +30,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#f2f5f8',
-        theme_color: '#f2f5f8',
+        background_color: '#fbf7f1',
+        theme_color: '#fbf7f1',
         categories: ['health', 'lifestyle'],
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },

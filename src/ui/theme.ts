@@ -19,7 +19,7 @@ export function resolveTheme(choice: ThemeChoice, at: Date): 'light' | 'dark' {
   return isNightAt(at) ? 'dark' : 'light'
 }
 
-const THEME_COLOR = { light: '#f2f5f8', dark: '#151e2b' } as const
+const THEME_COLOR = { light: '#fbf7f1', dark: '#12100e' } as const
 
 /** Применяет тему к документу и подкрашивает статус-бар под неё. */
 export function applyTheme(choice: ThemeChoice, at: Date = new Date()): 'light' | 'dark' {
