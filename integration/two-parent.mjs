@@ -1,17 +1,27 @@
 /**
  * Реальная интеграция двух родителей против настоящего сервера.
- * Запуск: node --experimental-strip-types integration/two-parent.mjs
+ * Запуск: node integration/run.mjs
  * Сеть — только 127.0.0.1; базы во временном каталоге; процесс сервера
  * поднимается и гасится здесь же.
  */
 import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import 'fake-indexeddb/auto'
 
+/** Свободный порт: захардкоженный при повторном запуске наезжает на предыдущий сервер. */
+async function freePort() {
+  const probe = createServer()
+  await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve))
+  const { port } = probe.address()
+  await new Promise((resolve) => probe.close(resolve))
+  return port
+}
+
 const dir = mkdtempSync(join(tmpdir(), 'rezhim-int-'))
-const port = 8799
+const port = Number(process.env.REZHIM_INT_PORT) || (await freePort())
 const setupToken = 'int-setup-token-0123456789'
 const base = `http://127.0.0.1:${port}/v1`
 
@@ -28,6 +38,30 @@ const server = spawn(process.execPath, ['apps/server/dist/index.js'], {
   stdio: ['ignore', 'pipe', 'pipe'],
 })
 server.stderr.on('data', (chunk) => process.stderr.write(`[server] ${chunk}`))
+
+/** Не оставлять сервер сиротой, если упадём до try/finally (например на import()). */
+let serverGone = false
+const killServer = () => {
+  if (serverGone) return
+  serverGone = true
+  try {
+    server.kill('SIGKILL')
+  } catch {
+    /* уже мёртв */
+  }
+  rmSync(dir, { recursive: true, force: true })
+}
+process.on('exit', killServer)
+process.on('uncaughtException', (error) => {
+  console.error(error)
+  killServer()
+  process.exit(1)
+})
+process.on('unhandledRejection', (error) => {
+  console.error(error)
+  killServer()
+  process.exit(1)
+})
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 async function ready() {
@@ -157,9 +191,8 @@ try {
 } catch (error) {
   check('исключение', false, error?.stack ?? String(error))
 } finally {
-  server.kill('SIGTERM')
+  killServer()
   await wait(300)
-  rmSync(dir, { recursive: true, force: true })
 }
 
 const failed = checks.filter((c) => !c.ok)

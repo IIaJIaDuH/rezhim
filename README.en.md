@@ -149,9 +149,9 @@ The APK is built with a local toolchain kept inside the repository: `./build-and
 Verified on this machine:
 
 - 338 client and 252 server tests, `tsc` clean in both packages;
-- browser run of the built PWA: 61 scenarios, 40 screenshots across widths and themes, offline
+- browser run of the built PWA: 61 scenarios, 42 screenshots across widths and themes, offline
   reload from the service worker, zero console and network errors;
-- a real two-device exchange against a live server — `integration/two-parent.mjs`, 11/11;
+- a real two-device exchange against a live server — `node integration/run.mjs` (`integration/two-parent.mjs`), 11/11;
 - a cold server start from the release archive: migrations apply, `/health` answers.
 
 Not verified:

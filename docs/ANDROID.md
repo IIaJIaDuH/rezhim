@@ -130,12 +130,13 @@ build` упал бы на отсутствующем импорте, а это �
 
 | Сборка | Путь | Размер | sha256 |
 |---|---|---|---|
-| debug | `artifacts/rezhim-debug.apk` | 5 142 205 Б (4,9 МиБ) | `80ec044e454d71e8f7cd3e321b7a14e9df1b06a55aadf86b6df9559b847d1303` |
-| release | `artifacts/rezhim-release.apk` | 1 295 510 Б (1,2 МиБ, R8-минификация) | `564cdbf7daf1499095cf519b9a1f4a9decb74f296636a3e39a4bfa8b61b533c2` |
+| debug | `artifacts/rezhim-debug.apk` | 5 142 205 Б (4,9 МиБ) | `61b628965c2f78594dac4eec02639a0704b368bcccbf3fce1ca830d2710aefc8` |
+| release | `artifacts/rezhim-release.apk` | 1 352 854 Б (1,3 МиБ, R8-минификация) | `0cfb679c2a074cde3bbe0767ded4d9255bbb9c3a04b3d95a93a96be34325c44e` |
 
 Оба ниже лимита ТЗ 12 МиБ. Проверки из самого скрипта:
 
-- `apksigner verify --print-certs`: debug — `CN=Android Debug`; release —
+- `apksigner verify --print-certs`: debug — `CN=Android Debug`, сертификат `e279ca8818c9ee3ee13e398aa51ab06bfc838f74b8f36efa146e22bd27333780`
+  (тот же, что у предыдущих сборок, поэтому обновление ставится поверх без потери данных); release —
   `CN=Rezhim dev, OU=local, O=rezhim, C=RU` (самоподписанный разработческий
   сертификат, **не** продакшн-ключ, происхождение подписи ничем не подтверждено).
 - `aapt dump permissions`: INTERNET, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM,
