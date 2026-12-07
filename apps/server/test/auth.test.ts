@@ -59,7 +59,7 @@ describe('первичная настройка и доступ', () => {
   it('статус не раскрывает секретов', async () => {
     const res = await h.app.inject({ method: 'GET', url: '/v1/status' });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toEqual({ bootstrapped: true, pushEnabled: false, pushConfigured: false, version: 'v1' });
+    expect(res.json()).toEqual({ bootstrapped: true, pushEnabled: false, pushConfigured: false, mcpEnabled: false, version: 'v1' });
     expect(res.body).not.toContain('setup-secret-token');
     expect(res.body).not.toContain('test-jwt-secret');
   });

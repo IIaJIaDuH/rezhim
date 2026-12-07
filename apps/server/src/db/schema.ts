@@ -32,6 +32,8 @@ export const device = sqliteTable('device', {
     .notNull()
     .references(() => member.id),
   label: text('label').notNull(),
+  /** 'app' — телефон/PWA родителя; 'agent' — ИИ-агент (MCP), подключённый от имени родителя. */
+  kind: text('kind').notNull().default('app'),
   createdAt: integer('created_at').notNull(),
   lastSeenAt: integer('last_seen_at').notNull(),
   revokedAt: integer('revoked_at'),
@@ -202,6 +204,68 @@ export const pushJob = sqliteTable(
   }),
 );
 
+/** OAuth-клиент, зарегистрированный динамически (RFC 7591): например Meta Muse. */
+export const oauthClient = sqliteTable('oauth_client', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  /** JSON-массив разрешённых redirect_uri. */
+  redirectUris: text('redirect_uris').notNull(),
+  createdAt: integer('created_at').notNull(),
+  lastUsedAt: integer('last_used_at'),
+});
+
+/**
+ * Одноразовые коды. В БД — только SHA-256 кода.
+ *  • kind='connect' — код подключения, который родитель получает в приложении
+ *    и вводит на странице согласия агента (или обменивает на ключ API);
+ *  • kind='authorization' — код авторизации OAuth (PKCE), живёт минуту.
+ */
+export const oauthCode = sqliteTable(
+  'oauth_code',
+  {
+    hash: text('hash').primaryKey(),
+    kind: text('kind').notNull(),
+    familyId: text('family_id').notNull(),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => member.id),
+    clientId: text('client_id'),
+    redirectUri: text('redirect_uri'),
+    codeChallenge: text('code_challenge'),
+    deviceId: text('device_id'),
+    scope: text('scope').notNull().default(''),
+    createdAt: integer('created_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    usedAt: integer('used_at'),
+  },
+  (t) => ({
+    memberIdx: index('oauth_code_member_idx').on(t.memberId, t.kind),
+  }),
+);
+
+/** Выданный агенту доступ: refresh-токен (хеш) → устройство-агент. */
+export const oauthGrant = sqliteTable(
+  'oauth_grant',
+  {
+    id: text('id').primaryKey(),
+    familyId: text('family_id').notNull(),
+    deviceId: text('device_id')
+      .notNull()
+      .references(() => device.id),
+    clientId: text('client_id').notNull(),
+    refreshHash: text('refresh_hash').notNull(),
+    scope: text('scope').notNull().default(''),
+    createdAt: integer('created_at').notNull(),
+    expiresAt: integer('expires_at').notNull(),
+    lastUsedAt: integer('last_used_at'),
+    revokedAt: integer('revoked_at'),
+  },
+  (t) => ({
+    refreshIdx: uniqueIndex('oauth_grant_refresh_idx').on(t.refreshHash),
+    deviceIdx: index('oauth_grant_device_idx').on(t.deviceId),
+  }),
+);
+
 export const schema = {
   meta,
   family,
@@ -215,4 +279,7 @@ export const schema = {
   conflict,
   pushSub,
   pushJob,
+  oauthClient,
+  oauthCode,
+  oauthGrant,
 };

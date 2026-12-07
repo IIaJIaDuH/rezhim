@@ -92,10 +92,40 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
      * loopback-режиме (см. allowLoopbackSetup).
      */
     trustProxy: bool(env.REZHIM_TRUST_PROXY, false),
+
+    /**
+     * Публичный адрес API (например https://glazkam.ru/api), как его видит внешний
+     * клиент. Нужен для MCP/OAuth: в метаданных авторизации должны стоять настоящие
+     * https-адреса. Пусто — MCP-подключение ИИ-агентов выключено.
+     */
+    publicUrl: (env.REZHIM_PUBLIC_URL ?? '').trim().replace(/\/+$/, ''),
+    /** Часовой пояс семьи: в нём ИИ-агенту считаются «сегодня», окна и план дня. */
+    familyTz: env.REZHIM_TZ ?? 'Europe/Moscow',
+    /** Срок жизни токена доступа MCP-клиента (часы); обновляется refresh-токеном. */
+    mcpAccessTtlHours: int(env.REZHIM_MCP_ACCESS_TTL_HOURS, 24),
+    /** Срок жизни refresh-токена MCP-клиента (дни). */
+    mcpRefreshTtlDays: int(env.REZHIM_MCP_REFRESH_TTL_DAYS, 90),
+    /** Код подключения агента, выданный в приложении, живёт столько минут. */
+    mcpConnectCodeTtlMin: int(env.REZHIM_MCP_CONNECT_CODE_TTL_MIN, 15),
+
+    /** ICE-серверы видеоняни. STUN — публичный по умолчанию, TURN — только если задан. */
+    stunUrls: list(env.REZHIM_STUN_URLS ?? 'stun:stun.l.google.com:19302'),
+    turnUrls: list(env.REZHIM_TURN_URLS),
+    turnUsername: env.REZHIM_TURN_USERNAME ?? '',
+    turnCredential: env.REZHIM_TURN_CREDENTIAL ?? '',
   };
 
   const host = z.string().min(1).parse(cfg.host);
   const port = z.number().int().min(0).max(65535).parse(cfg.port);
+
+  if (cfg.publicUrl && !/^https?:\/\/[^\s/]+(\/[^\s]*)?$/.test(cfg.publicUrl)) {
+    throw new Error(`REZHIM_PUBLIC_URL должен быть адресом вида https://example.com/api: ${cfg.publicUrl}`);
+  }
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: cfg.familyTz });
+  } catch {
+    throw new Error(`REZHIM_TZ: неизвестный часовой пояс ${cfg.familyTz}`);
+  }
 
   return { ...cfg, host, port };
 }

@@ -22,6 +22,13 @@
       "when": 1796503558952,
       "tag": "0002_smooth_warlock",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796639171462,
+      "tag": "0003_agent_oauth",
+      "breakpoints": true
     }
   ]
 }
