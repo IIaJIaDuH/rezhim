@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.cpSync('drizzle','dist/drizzle',{recursive:true,filter:(s)=>!s.endsWith('.ts')})\"",
+    "build": "tsc --noEmit && node scripts/build.mjs",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -31,6 +31,7 @@
     "@types/node": "^24.0.0",
     "@types/web-push": "^3.6.4",
     "drizzle-kit": "^0.28.1",
+    "esbuild": "^0.25.12",
     "tsx": "^4.19.2",
     "typescript": "^5.8.0",
     "vitest": "^3.2.0"

@@ -8,13 +8,13 @@ import { schema } from './schema.js';
 export type Db = BetterSQLite3Database<typeof schema> & { $client: Database.Database };
 
 /**
- * Каталог миграций. В собранном сервере — `dist/drizzle` рядом с кодом (не зависит
- * от cwd); при запуске из исходников (tsx) — `./drizzle` от корня apps/server.
+ * Каталог миграций. В собранном сервере — `dist/drizzle` рядом с бандлом (не зависит
+ * от cwd); при запуске из исходников (tsx, src/db) — `drizzle` в корне apps/server.
  */
 export function defaultMigrationsFolder(): string {
-  const beside = resolve(import.meta.dirname, '..', 'drizzle');
-  if (existsSync(beside)) return beside;
-  return resolve(process.cwd(), 'drizzle');
+  const here = import.meta.dirname;
+  const candidates = [resolve(here, 'drizzle'), resolve(here, '..', 'drizzle'), resolve(here, '..', '..', 'drizzle'), resolve(process.cwd(), 'drizzle')];
+  return candidates.find((dir) => existsSync(resolve(dir, 'meta', '_journal.json'))) ?? candidates[candidates.length - 1]!;
 }
 
 /**

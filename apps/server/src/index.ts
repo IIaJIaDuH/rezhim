@@ -12,6 +12,8 @@ import { startPushWorker } from './push/worker.js';
  */
 export function main(env: NodeJS.ProcessEnv = process.env): void {
   const config = loadConfig(env);
+  // Одна семья на сервер: «сегодня», окна и план дня для ИИ-агента считаются в её поясе.
+  process.env.TZ = config.familyTz;
   // Каталог миграций — рядом со скомпилированным кодом (dist/drizzle), не от cwd.
   const db = openDb(config.dbPath);
 
@@ -55,6 +57,9 @@ export function main(env: NodeJS.ProcessEnv = process.env): void {
   }
   if (config.pushAllowPrivateEndpoints) {
     app.log.warn('REZHIM_PUSH_ALLOW_PRIVATE_ENDPOINTS=1: проверка приватных адресов push-endpoint отключена. Только для разработки!');
+  }
+  if (!config.publicUrl) {
+    app.log.warn('REZHIM_PUBLIC_URL не задан: подключение ИИ-агентов по OAuth (MCP) выключено.');
   }
   if (config.allowedOrigins.length === 0) {
     app.log.warn('REZHIM_ALLOWED_ORIGINS пуст: браузерные запросы будут отклонены. Укажите адрес PWA.');
