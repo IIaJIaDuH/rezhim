@@ -1,4 +1,4 @@
-import type { ChildSettings, DiaperRow, FeedRow, SleepRow } from '../model.ts'
+import type { ChildSettings, DiaperRow, FeedRow, SleepRow } from '@rezhim/core/model.ts'
 
 /** Независимая от HTTP-протокола модель обмена; HTTP binding переводит её в контракт сервера. */
 export type SyncRecords = { child: ChildSettings; sleep: SleepRow; feed: FeedRow; diaper: DiaperRow }

@@ -2,41 +2,23 @@
  * Форматирование и локальные сутки. Всё «время суток» в UI — локальное,
  * а не UTC-остаток (docs/DESIGN.md §5).
  */
-export const MS_MIN = 60_000
-export const MS_DAY = 86_400_000
-export const MINUTES_PER_DAY = 1440
+export {
+  MS_DAY,
+  MS_MIN,
+  MINUTES_PER_DAY,
+  clock,
+  clockOnAxis,
+  dayIndexLocal,
+  isFutureDay,
+  midnightLocal,
+  minutesOfDayLocal,
+  minutesOnTodayAxis,
+  parseHHMM,
+  toHHMM,
+} from '@rezhim/core/time.ts'
+import { MS_DAY, MS_MIN, clock, dayIndexLocal, minutesOfDayLocal } from '@rezhim/core/time.ts'
 
 const pad = (n: number) => String(n).padStart(2, '0')
-
-/** Полночь локальных суток, в которые попал момент. */
-export function midnightLocal(ms: number): number {
-  const d = new Date(ms)
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
-}
-
-export function dayIndexLocal(ms: number): number {
-  return Math.round(midnightLocal(ms) / MS_DAY)
-}
-
-/** Минуты от полуночи в локальных сутках момента. */
-export function minutesOfDayLocal(ms: number): number {
-  const d = new Date(ms)
-  return d.getHours() * 60 + d.getMinutes()
-}
-
-/**
- * Минуты от полуночи «сегодня» для момента, который мог быть вчера или завтра.
- * Движок принимает значения за пределами 1440 — это ожидаемо.
- */
-export function minutesOnTodayAxis(nowMs: number, atMs: number): number {
-  return minutesOfDayLocal(atMs) + MINUTES_PER_DAY * (dayIndexLocal(atMs) - dayIndexLocal(nowMs))
-}
-
-/** Часы:минуты по минутам от полуночи (значения за 1440 показываются как часы > 24). */
-export function clock(minutes: number): string {
-  const m = Math.max(0, Math.round(minutes))
-  return `${pad(Math.floor(m / 60) % 100)}:${pad(m % 60)}`
-}
 
 /** Часы:минуты по ISO-метке, в локальной зоне. */
 export function hhmm(iso: string): string {
@@ -111,34 +93,6 @@ export function plural(n: number, forms: [string, string, string]): string {
   if (last > 1 && last < 5) return forms[1]!
   if (last === 1) return forms[0]!
   return forms[2]!
-}
-
-/** «07:00» → минуты от полуночи; NaN — строка некорректна. */
-export function parseHHMM(value: string | null | undefined): number {
-  if (!value) return Number.NaN
-  const m = /^(\d{1,2}):(\d{2})$/.exec(value.trim())
-  if (!m) return Number.NaN
-  const h = Number(m[1])
-  const min = Number(m[2])
-  if (h < 0 || h > 23 || min < 0 || min > 59) return Number.NaN
-  return h * 60 + min
-}
-
-/** Минуты от полуночи → «HH:MM» для полей time. */
-export function toHHMM(minutes: number): string {
-  if (!Number.isFinite(minutes)) return ''
-  const m = ((Math.round(minutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
-  return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`
-}
-
-/** Часы на оси «сегодня»: значения за пределами суток подписываются «завтра/вчера». */
-export function clockOnAxis(minutes: number): string {
-  const wrapped = ((Math.round(minutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY
-  const shift = Math.round((Math.round(minutes) - wrapped) / MINUTES_PER_DAY)
-  const base = clock(wrapped)
-  if (shift === 1) return `${base} завтра`
-  if (shift === -1) return `${base} вчера`
-  return base
 }
 
 /** Значение для <input type="date"> из ISO-метки. */
@@ -224,11 +178,3 @@ export function ageText(birthAt: string, now: number): string {
   return `${weeks} ${plural(weeks, ['неделя', 'недели', 'недель'])}${tail}`
 }
 
-/** Локальная календарная дата рождения позже сегодняшней — профиль из будущего. */
-export function isFutureDay(iso: string, now: number): boolean {
-  const birth = localDay(iso)
-  if (!Number.isFinite(birth)) return true
-  const today = new Date(now)
-  today.setHours(0, 0, 0, 0)
-  return birth > today.getTime()
-}

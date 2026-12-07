@@ -18,8 +18,8 @@
  */
 import { db } from './db.ts'
 import { planNotifications, type PlannedAlert, type PlannedNap } from './notifications.ts'
-import { localDayKey } from './engine.ts'
-import type { Snapshot } from './model.ts'
+import { localDayKey } from '@rezhim/core/engine.ts'
+import type { Snapshot } from '@rezhim/core/model.ts'
 
 /* ------------------------------------------------------------------ PushApi */
 

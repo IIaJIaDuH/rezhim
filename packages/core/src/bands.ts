@@ -4,7 +4,7 @@
  *  точка, дальше решает история конкретного ребёнка.
  *  Правка цифр в `norms.json` не требует трогать движок; DATA сидирует тот же
  *  файл в БД. */
-import norms from './norms.json'
+import norms from './norms.json' with { type: 'json' }
 
 export type Band = {
   readonly id: string

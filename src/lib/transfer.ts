@@ -41,7 +41,7 @@ import {
   type RevisionRow,
   type SettingsRow,
   type SleepRow,
-} from './model.ts'
+} from '@rezhim/core/model.ts'
 
 export type ExportFile = {
   app: 'rezhim'

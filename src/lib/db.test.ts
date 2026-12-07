@@ -15,7 +15,7 @@ import {
   writeChildSettings,
 } from './db.ts'
 import { saveSettings } from './repository.ts'
-import { DEFAULT_CHILD, uuidv4, type ChildSettings } from './model.ts'
+import { DEFAULT_CHILD, uuidv4, type ChildSettings } from '@rezhim/core/model.ts'
 
 /** Открыть базу «rezhim» в формате v1 (то, что осталось у пользователя
  *  от прошлой сборки) и заполнить её данными. */

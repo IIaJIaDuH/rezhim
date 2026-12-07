@@ -1,4 +1,4 @@
-import type { Snapshot } from '../lib/model.ts'
+import type { Snapshot } from '@rezhim/core/model.ts'
 
 /** Состояние данных, которое `useData()` отдаёт всем экранам (контракт DATA). */
 export type DataState = {

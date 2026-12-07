@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { Band } from '../lib/bands.ts'
-import { statisticsFor, type DayStat, type NormStatus } from '../lib/statistics.ts'
+import type { Band } from '@rezhim/core/bands.ts'
+import { statisticsFor, type DayStat, type NormStatus } from '@rezhim/core/statistics.ts'
 import { Empty, ErrorView, Loading, ScreenHeader } from '../components/States.tsx'
 import { NormGauge } from '../components/Gauge.tsx'
 import { MoonIcon, SunIcon } from '../components/Icons.tsx'

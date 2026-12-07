@@ -13,7 +13,9 @@
     "skipLibCheck": true,
     "types": ["vite/client", "vitest/globals"],
     "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    "baseUrl": ".",
+    "paths": { "@rezhim/core/*": ["packages/core/src/*"] }
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["src", "packages/core/src", "vite.config.ts"]
 }

@@ -29,8 +29,8 @@ import {
   PushError,
   type PushApi,
 } from '../lib/webPush.ts'
-import type { Block } from '../lib/engine.ts'
-import type { Snapshot } from '../lib/model.ts'
+import type { Block } from '@rezhim/core/engine.ts'
+import type { Snapshot } from '@rezhim/core/model.ts'
 
 export type PushState = {
   /** Поддерживается ли Web Push в этой среде; null — причин нет. */

@@ -1,4 +1,4 @@
-import { isIsoDateTime, isUuid, isValidTimeZone } from '../model.ts'
+import { isIsoDateTime, isUuid, isValidTimeZone } from '@rezhim/core/model.ts'
 import { pickData, validateRemoteSnapshot } from './domain.ts'
 import { JsonHttp, type HttpCall, type HttpOptions } from './transport.ts'
 import { SyncError } from './security.ts'

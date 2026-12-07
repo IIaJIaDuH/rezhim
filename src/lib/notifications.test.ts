@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_CHILD, type ChildSettings, type SleepRow, type Snapshot } from './model.ts'
+import { DEFAULT_CHILD, type ChildSettings, type SleepRow, type Snapshot } from '@rezhim/core/model.ts'
 
 /* Плагин подменяем целиком: тесты проверяют планировщицу и границу,
  * а не настоящий Android. */
@@ -50,7 +50,7 @@ import {
   sleepConflict,
   SLEEP_CONFLICT_TEXT,
 } from './notifications.ts'
-import { nextSleep } from './engine.ts'
+import { nextSleep } from '@rezhim/core/engine.ts'
 
 const MS_MIN = 60_000
 const MS_DAY = 86_400_000

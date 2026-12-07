@@ -11,7 +11,7 @@ import { useCallback, useRef, useSyncExternalStore } from 'react'
 // В Dexie 4 `liveQuery` — отдельный экспорт, а не метод экземпляра.
 import { liveQuery } from 'dexie'
 import { loadSnapshot } from '../lib/repository.ts'
-import type { Snapshot } from '../lib/model.ts'
+import type { Snapshot } from '@rezhim/core/model.ts'
 
 export type DataState = {
   snapshot: Snapshot | null

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { readDayPlanChoice, writeDayPlanChoice, planInputOf, resolveDayPlan, type DayPlan, type DayPlanChoice } from '../lib/dayPlan.ts'
-import { localDayKey } from '../lib/engine.ts'
-import type { Snapshot } from '../lib/model.ts'
+import { localDayKey } from '@rezhim/core/engine.ts'
+import type { Snapshot } from '@rezhim/core/model.ts'
 
 export type UseDayPlanResult = {
   /** Готовый план (базовый + решение родителя) либо причина, почему его нет. */

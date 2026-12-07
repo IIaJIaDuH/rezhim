@@ -1,5 +1,5 @@
 import { db as defaultDb, markRemoteWrites, SETTINGS_CHILD_KEY, LEGACY_BIRTH_KEY, LEGACY_EDD_KEY, type RezhimDb, type SleepRecord } from '../db.ts'
-import { isIsoDateTime, localTz, uuidv4, type ChildSettings, type DiaperRow, type FeedRow, type RevisionRow } from '../model.ts'
+import { isIsoDateTime, localTz, uuidv4, type ChildSettings, type DiaperRow, type FeedRow, type RevisionRow } from '@rezhim/core/model.ts'
 import { flatten, pickData, same, unflatten, validateData, validateRemoteSnapshot } from './domain.ts'
 import { SyncError, throwIfAborted } from './security.ts'
 import type { ChangeBatch, PushResult, RemoteChange, SyncConflict, SyncDataAdapter, SyncEntity, SyncMember, SyncOperation } from './types.ts'

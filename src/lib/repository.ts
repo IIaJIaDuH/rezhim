@@ -24,7 +24,7 @@ import {
   type FeedRow,
   type SleepRow,
   type Snapshot,
-} from './model.ts'
+} from '@rezhim/core/model.ts'
 
 const nowIso = (): string => new Date().toISOString()
 

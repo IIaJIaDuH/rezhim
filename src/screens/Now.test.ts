@@ -5,7 +5,7 @@ import { act, createElement, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeAll, describe, expect, it } from 'vitest'
 import Now from './Now.tsx'
-import { DEFAULT_CHILD, type ChildSettings, type SleepRow, type Snapshot } from '../lib/model.ts'
+import { DEFAULT_CHILD, type ChildSettings, type SleepRow, type Snapshot } from '@rezhim/core/model.ts'
 import { fromDayInput } from '../ui/format.ts'
 import type { ScreenBase } from '../ui/types.ts'
 

@@ -1,4 +1,4 @@
-import { isIsoDateTime, isUuid, isValidTimeZone, validateChild, validateDiaper, validateFeed, validateSleep, type ChildSettings, type DiaperRow, type FeedRow, type SleepRow } from '../model.ts'
+import { isIsoDateTime, isUuid, isValidTimeZone, validateChild, validateDiaper, validateFeed, validateSleep, type ChildSettings, type DiaperRow, type FeedRow, type SleepRow } from '@rezhim/core/model.ts'
 import { SyncError } from './security.ts'
 import { object } from './validation.ts'
 import type { RemoteChange, SyncEntity } from './types.ts'

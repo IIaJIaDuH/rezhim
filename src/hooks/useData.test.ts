@@ -4,7 +4,7 @@ import Dexie from 'dexie'
 import { db } from '../lib/db.ts'
 import { createDataStore } from './useData.ts'
 import { saveFeed, saveSettings, startSleep, stopSleep } from '../lib/repository.ts'
-import { DEFAULT_CHILD } from '../lib/model.ts'
+import { DEFAULT_CHILD } from '@rezhim/core/model.ts'
 
 async function wipeDb(): Promise<void> {
   db.close({ disableAutoOpen: false })

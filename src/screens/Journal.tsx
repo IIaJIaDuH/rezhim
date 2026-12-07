@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import type { DiaperRow, EntryType, FeedRow, SleepRow } from '../lib/model.ts'
+import type { DiaperRow, EntryType, FeedRow, SleepRow } from '@rezhim/core/model.ts'
 import { deleteEntry, restoreEntry, saveDiaper, saveFeed, saveSleep } from '../lib/repository.ts'
 import { Empty, ErrorView, Loading, ScreenHeader } from '../components/States.tsx'
 import { BlobIcon, BottleIcon, BreastIcon, ChevronIcon, DiaperIcon, DropIcon, JournalIcon, MixedIcon, MoonIcon, SpoonIcon, SunIcon } from '../components/Icons.tsx'

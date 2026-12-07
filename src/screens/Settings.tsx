@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
-import type { ChildSettings } from '../lib/model.ts'
-import { validateChild } from '../lib/model.ts'
+import type { ChildSettings } from '@rezhim/core/model.ts'
+import { validateChild } from '@rezhim/core/model.ts'
 import { saveSettings } from '../lib/repository.ts'
 import { exportCsv, exportJson, importJson, ImportError } from '../lib/transfer.ts'
-import { GESTATION_MAX_WEEK, GESTATION_MIN_WEEK, isPremature } from '../lib/age.ts'
-import { learningWeight, type Entry } from '../lib/engine.ts'
+import { GESTATION_MAX_WEEK, GESTATION_MIN_WEEK, isPremature } from '@rezhim/core/age.ts'
+import { learningWeight } from '@rezhim/core/engine.ts'
+import { historyOf } from '@rezhim/core/plan.ts'
 import { NotificationControls } from '../components/NotificationRuntime.tsx'
 import FamilySyncPanel from '../components/FamilySyncPanel.tsx'
 import { syncClient } from '../lib/sync/instance.ts'
@@ -38,13 +39,7 @@ export default function Settings({ data, now }: ScreenBase) {
   const [importError, setImportError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
 
-  const history = useMemo<Entry[]>(
-    () =>
-      (snapshot?.sleeps ?? [])
-        .filter((s) => s.deletedAt === null && s.endAt !== null)
-        .map((s) => ({ startAt: s.startAt, endAt: s.endAt as string, kind: s.kind })),
-    [snapshot],
-  )
+  const history = useMemo(() => historyOf(snapshot?.sleeps ?? []), [snapshot])
   const weight = learningWeight(history, now)
 
   if (loading && !snapshot) return <Loading rows={6} />

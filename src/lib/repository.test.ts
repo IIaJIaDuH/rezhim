@@ -22,7 +22,7 @@ import {
   isoKind,
   normalizeChild,
   type ChildSettings,
-} from './model.ts'
+} from '@rezhim/core/model.ts'
 
 async function wipeDb(): Promise<void> {
   db.close({ disableAutoOpen: false })

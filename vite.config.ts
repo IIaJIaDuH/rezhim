@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { fileURLToPath } from 'node:url'
 
 /** PWA «Режим»: оффлайн по построению. Service worker (Workbox) предзагружает
  *  HTML, JS, CSS и иконки, navigation fallback — на index.html, поэтому
@@ -14,6 +15,8 @@ import { VitePWA } from 'vite-plugin-pwa'
  *  маршрутов в кэше нет (`navigateFallbackDenylist`). Разрешения и подписку
  *  SW не запрашивает — это делает только явное действие родителя в приложении. */
 export default defineConfig({
+  // Общая чистая логика клиента и сервера: движок окон, нормы, возраст, модель, статистика.
+  resolve: { alias: { '@rezhim/core': fileURLToPath(new URL('./packages/core/src', import.meta.url)) } },
   plugins: [
     react(),
     tailwindcss(),
@@ -68,6 +71,6 @@ export default defineConfig({
   ],
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'packages/core/src/**/*.test.ts'],
   },
 })

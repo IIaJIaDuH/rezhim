@@ -12,7 +12,7 @@ import {
   startSleep,
   stopSleep,
 } from './repository.ts'
-import { DEFAULT_CHILD, EXPORT_SCHEMA_VERSION } from './model.ts'
+import { DEFAULT_CHILD, EXPORT_SCHEMA_VERSION } from '@rezhim/core/model.ts'
 
 async function wipeDb(): Promise<void> {
   db.close({ disableAutoOpen: false })

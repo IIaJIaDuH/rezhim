@@ -19,7 +19,7 @@
  *      метаданные, а строки аудита пишет `repository.ts` в своей
  *      многотабличной транзакции. */
 import Dexie, { type Table, type Transaction } from 'dexie'
-import normsJson from './norms.json'
+import normsJson from '@rezhim/core/norms.json' with { type: 'json' }
 import {
   DEFAULT_CHILD,
   isIsoDateTime,
@@ -33,7 +33,7 @@ import {
   type Metadata,
   type RevisionRow,
   type SettingsRow,
-} from './model.ts'
+} from '@rezhim/core/model.ts'
 
 /** Строка сна в БД: прежний числовой PK (совместимость с v1 и старым UI)
  *  плюс контрактные метаданные. `uid` — UUID v4, тот самый `id` модели. */

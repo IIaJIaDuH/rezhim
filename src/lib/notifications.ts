@@ -20,10 +20,10 @@
  */
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications, type Channel } from '@capacitor/local-notifications'
-import { childAgeError, correctedAgeDays } from './age.ts'
-import { GRID, bandFor, median } from './bands.ts'
-import { cycleMode, localDayFloor, minutesSinceLocalMidnight, nextSleep, type Entry } from './engine.ts'
-import type { ChildSettings, SleepRow, Snapshot } from './model.ts'
+import { childAgeError, correctedAgeDays } from '@rezhim/core/age.ts'
+import { GRID, bandFor, median } from '@rezhim/core/bands.ts'
+import { cycleMode, localDayFloor, minutesSinceLocalMidnight, nextSleep, type Entry } from '@rezhim/core/engine.ts'
+import type { ChildSettings, SleepRow, Snapshot } from '@rezhim/core/model.ts'
 
 const MS_MIN = 60_000
 const MS_DAY = 86_400_000

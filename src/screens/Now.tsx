@@ -1,9 +1,6 @@
 import { useMemo, useState } from 'react'
-import type { DiaperRow, FeedRow } from '../lib/model.ts'
-import { isIso } from '../lib/model.ts'
-import { correctedAgeDays } from '../lib/age.ts'
-import { bandFor } from '../lib/bands.ts'
-import { cycleMode, nextSleep, windowFor, type Entry } from '../lib/engine.ts'
+import { isIso } from '@rezhim/core/model.ts'
+import { dayStatus, statusBlocker } from '@rezhim/core/status.ts'
 import { deleteEntry, saveDiaper, saveFeed, startSleep, stopSleep } from '../lib/repository.ts'
 import { Ring } from '../components/Ring.tsx'
 import { Empty, ErrorView, Loading, ScreenHeader } from '../components/States.tsx'
@@ -29,11 +26,8 @@ import {
   elapsed,
   errorMessage,
   hhmm,
-  isFutureDay,
-  minutesOfDayLocal,
   minutesOnTodayAxis,
   plural,
-  parseHHMM,
 } from '../ui/format.ts'
 import type { ScreenBase } from '../ui/types.ts'
 
@@ -97,38 +91,13 @@ export default function Now({ data, now, undo }: ScreenBase) {
   // ветке и менял порядок хуков при переходе «бодрствует ↔ спит».
   const planBlocks = usePlanBlocks()
 
-  const child = snapshot?.child ?? null
-  const sleeps = useMemo(() => (snapshot?.sleeps ?? []).filter((s) => s.deletedAt === null), [snapshot])
-  const feeds = useMemo(() => (snapshot?.feeds ?? []).filter((f) => f.deletedAt === null), [snapshot])
-  const running = useMemo(() => sleeps.find((s) => s.endAt === null) ?? null, [sleeps])
-  const history = useMemo<Entry[]>(
-    () => sleeps.filter((s) => s.endAt !== null).map((s) => ({ startAt: s.startAt, endAt: s.endAt as string, kind: s.kind })),
-    [sleeps],
-  )
-  const lastFeed = useMemo(
-    () => feeds.reduce<FeedRow | null>((acc, f) => (!acc || Date.parse(f.at) > Date.parse(acc.at) ? f : acc), null),
-    [feeds],
-  )
-  const lastDiaper = useMemo(
-    () =>
-      (snapshot?.diapers ?? [])
-        .filter((d) => d.deletedAt === null)
-        .reduce<DiaperRow | null>((acc, d) => (!acc || Date.parse(d.at) > Date.parse(acc.at) ? d : acc), null),
-    [snapshot],
-  )
-  const lastWakeMs = useMemo(() => {
-    let best = Number.NaN
-    for (const s of sleeps) {
-      if (s.endAt === null) continue
-      const ms = Date.parse(s.endAt)
-      if (Number.isFinite(ms) && ms <= now && (!Number.isFinite(best) || ms > best)) best = ms
-    }
-    return Number.isFinite(best) ? best : now
-  }, [sleeps, now])
+  // Весь расчёт состояния — в ядре (общий с ассистентом): экран только показывает.
+  const status = useMemo(() => dayStatus(snapshot, now), [snapshot, now])
+  const blocker = statusBlocker(snapshot, now)
 
   if (loading && !snapshot) return <Loading />
   if (error) return <ErrorView message={error} onRetry={() => void refresh()} />
-  if (!snapshot || !child) {
+  if (blocker === 'no-profile') {
     return (
       <div className="flex flex-col gap-5">
         <ScreenHeader title="Сейчас" kicker={greeting(now)} />
@@ -137,7 +106,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
     )
   }
 
-  if (!child.birthAt) {
+  if (blocker === 'no-birth-date') {
     return (
       <div className="flex flex-col gap-5">
         <ScreenHeader title="Сейчас" kicker={greeting(now)} />
@@ -146,7 +115,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
     )
   }
 
-  if (isFutureDay(child.birthAt, now)) {
+  if (blocker === 'not-born-yet' || !status) {
     return (
       <div className="flex flex-col gap-5">
         <ScreenHeader title="Сейчас" kicker={greeting(now)} />
@@ -155,6 +124,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
     )
   }
 
+  const { child, running, newborn, windowMin, band, sinceMs, settle, lastFeed, lastDiaper } = status
   // Окно бодрствования отвечает на другой вопрос, чем «когда будить»:
   // конец сна берём из общего плана, когда он посчитан.
   const sleepStartMin = running ? minutesOnTodayAxis(now, Date.parse(running.startAt)) : null
@@ -163,19 +133,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
     const block = planBlocks?.find((b) => (b.kind === 'nap' || b.kind === 'night') && Math.abs(b.start - sleepStartMin) <= 5)
     return block ? block.start + block.minutes : null
   })()
-  const newborn = cycleMode(child, now)
-  const windowMin = windowFor(child, now, history)
-  const band = bandFor(correctedAgeDays(child, now))
-  const sinceMs = running ? Date.parse(running.startAt) : lastWakeMs
-  const settle = nextSleep(minutesOfDayLocal(now), minutesOnTodayAxis(now, sinceMs), child, history, now)
-
-  const autoNight = (() => {
-    const minutes = minutesOfDayLocal(now)
-    const bed = parseHHMM(child.bedtime)
-    const rise = parseHHMM(child.riseTime)
-    return Number.isFinite(bed) && Number.isFinite(rise) ? minutes >= bed || minutes < rise : false
-  })()
-  const kind = kindChoice ?? (autoNight ? 'night' : 'nap')
+  const kind = kindChoice ?? status.suggestedKind
 
   async function toggleSleep() {
     setBusy(true)
@@ -226,8 +184,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
     }
   }
 
-  const awakeMin = (now - sinceMs) / 60_000
-  const progress = windowMin > 0 ? awakeMin / windowMin : 0
+  const progress = status.windowProgress
   // Во сне кольцо идёт к плановому подъёму, если план его знает; иначе «дышит».
   const sleepProgress =
     sleepStartMin !== null && planWake !== null && planWake > sleepStartMin

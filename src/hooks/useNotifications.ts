@@ -8,7 +8,7 @@ import {
   type NotificationStatus,
   type PlannedNap,
 } from '../lib/notifications.ts'
-import type { Snapshot } from '../lib/model.ts'
+import type { Snapshot } from '@rezhim/core/model.ts'
 
 /** Как часто переставлять будильники после изменений данных. Живой запрос Dexie
  *  отдаёт пачку событий подряд; без паузы каждое изменение сна снимало бы и
