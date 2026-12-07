@@ -10,6 +10,10 @@ export type SendPayload = {
   /** TTL в секундах: просроченное уведомление push-сервис не доставит. */
   ttlSec: number;
   topic: string;
+  /** Тег уведомления: новое с тем же тегом заменяет старое (не копится стопкой). */
+  key?: string;
+  /** Что открыть по нажатию: только путь этого же сайта (проверяет service worker). */
+  url?: string;
 };
 
 export type SendResult = { ok: true } | { ok: false; error: string; unsubscribe: boolean };

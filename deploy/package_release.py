@@ -286,9 +286,11 @@ def validate_env_example(content: bytes) -> None:
         'REZHIM_TRUST_PROXY': {'true'}, 'REZHIM_ALLOW_LOOPBACK_SETUP': {'false'},
         'REZHIM_MAX_BODY_BYTES': {'262144'}, 'REZHIM_PUSH_ENABLED': {'false'},
         'REZHIM_PUSH_WORKER': {'false'}, 'REZHIM_PUSH_ALLOW_PRIVATE_ENDPOINTS': {'false'},
+        'REZHIM_PUBLIC_URL': {'https://glazkam.ru/api'}, 'REZHIM_TZ': {'Europe/Moscow'},
     }
     placeholders = {'REZHIM_JWT_SECRET', 'REZHIM_SETUP_TOKEN', 'REZHIM_VAPID_PUBLIC_KEY',
-                    'REZHIM_VAPID_PRIVATE_KEY', 'REZHIM_VAPID_SUBJECT'}
+                    'REZHIM_VAPID_PRIVATE_KEY', 'REZHIM_VAPID_SUBJECT',
+                    'REZHIM_TURN_USERNAME', 'REZHIM_TURN_CREDENTIAL'}
     seen: set[str] = set()
     for line in content.decode('utf-8').splitlines():
         line = line.strip()

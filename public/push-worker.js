@@ -7,7 +7,7 @@
  *
  * Данные приходят JSON-строкой в `event.data`. Всё недоверенное: неизвестные
  * поля игнорируем, некорректный JSON — не падаем, а молча не показываем.
- * URL для клика — только same-origin и только `/`: никаких внешних ссылок
+ * URL для клика — только same-origin путь: никаких внешних ссылок
  * из push-полезной нагрузки. */
 self.addEventListener('install', () => {
   // Активируемся сразу: новый worker не должен ждать закрытия вкладок.
@@ -28,6 +28,10 @@ self.addEventListener('push', (event) => {
   // Тихие часы решает сервер на момент доставки: kind + quiet.
   const quiet = payload.quiet === true
   const tag = typeof payload.key === 'string' ? payload.key.slice(0, 96) : 'rezhim'
+  // Путь внутри приложения (например экран видеоняни). Внешние адреса отсекает notificationclick.
+  const url = typeof payload.url === 'string' && payload.url.startsWith('/') && !payload.url.startsWith('//') ? payload.url.slice(0, 200) : '/'
+  // Тревога видеоняни: громко и с вибрацией, пока родитель не откроет.
+  const alarm = tag === 'nanny-alert'
 
   event.waitUntil(
     self.registration.showNotification(title, {
@@ -37,8 +41,11 @@ self.addEventListener('push', (event) => {
       tag,
       // Тихие: без звука и вибрации — канал на устройстве настраивается сам,
       // но silent:true обязан уважать и браузер.
-      silent: quiet,
-      data: { url: '/' },
+      silent: quiet && !alarm,
+      renotify: alarm,
+      requireInteraction: alarm,
+      vibrate: alarm ? [300, 150, 300, 150, 600] : undefined,
+      data: { url },
     }),
   )
 })

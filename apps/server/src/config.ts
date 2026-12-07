@@ -113,6 +113,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     turnUrls: list(env.REZHIM_TURN_URLS),
     turnUsername: env.REZHIM_TURN_USERNAME ?? '',
     turnCredential: env.REZHIM_TURN_CREDENTIAL ?? '',
+    /** Сколько сервер держит long-poll видеоняни без сообщений (меньше таймаута прокси). */
+    nannyPollHoldMs: int(env.REZHIM_NANNY_POLL_MS, 10_000),
   };
 
   const host = z.string().min(1).parse(cfg.host);

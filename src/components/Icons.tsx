@@ -205,3 +205,30 @@ export const BabyIcon = (p: IconProps) => (
     <path d="M12 3.5c-1 1.2-.6 2.6.8 2.8" />
   </Svg>
 )
+
+export const CopyIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="9" y="9" width="11" height="11" rx="2.5" />
+    <path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H15" />
+  </Svg>
+)
+
+export const CameraIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="3" y="6.5" width="13" height="11" rx="3" />
+    <path d="m16 10.5 4.2-2.4a.6.6 0 0 1 .8.5v6.8a.6.6 0 0 1-.8.5L16 13.5" />
+  </Svg>
+)
+
+export const MicIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="9" y="3" width="6" height="11" rx="3" />
+    <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
+  </Svg>
+)
+
+export const WaveIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2M21 12h0" />
+  </Svg>
+)

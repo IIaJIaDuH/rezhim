@@ -17,6 +17,12 @@ try {
   if (!['true', 'false'].includes(env.REZHIM_PUSH_ENABLED ?? '')) fail('REZHIM_PUSH_ENABLED');
   if (!['true', 'false'].includes(env.REZHIM_PUSH_WORKER ?? '')) fail('REZHIM_PUSH_WORKER');
   if (env.REZHIM_PUSH_WORKER === 'true' && env.REZHIM_PUSH_ENABLED !== 'true') fail('REZHIM_PUSH_WORKER');
+  const publicUrl = env.REZHIM_PUBLIC_URL ?? '';
+  if (publicUrl && publicUrl !== 'https://glazkam.ru/api') fail('REZHIM_PUBLIC_URL');
+  if ((env.REZHIM_TURN_URLS ?? '') !== '') {
+    secret('REZHIM_TURN_USERNAME', 1);
+    secret('REZHIM_TURN_CREDENTIAL', 8);
+  }
   if (env.REZHIM_PUSH_ENABLED === 'true') {
     if (!/^[A-Za-z0-9_-]{87}$/.test(secret('REZHIM_VAPID_PUBLIC_KEY'))) fail('REZHIM_VAPID_PUBLIC_KEY');
     if (!/^[A-Za-z0-9_-]{43}$/.test(secret('REZHIM_VAPID_PRIVATE_KEY'))) fail('REZHIM_VAPID_PRIVATE_KEY');

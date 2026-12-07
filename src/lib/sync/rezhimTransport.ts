@@ -1,7 +1,7 @@
 import { isIsoDateTime, isUuid, isValidTimeZone } from '@rezhim/core/model.ts'
 import { pickData, validateRemoteSnapshot } from './domain.ts'
 import { JsonHttp, type HttpCall, type HttpOptions } from './transport.ts'
-import { SyncError } from './security.ts'
+import { AUXILIARY_PATH, SyncError } from './security.ts'
 import { assertAuth, assertInvite, assertMembers, assertOperation, assertPull, cursor, object, text } from './validation.ts'
 import type { AuthInput, AuthResult, Invite, PullResult, PushResult, RemoteChange, SyncConflict, SyncEntity, SyncMember, SyncOperation, SyncTransport, TransportContext } from './types.ts'
 
@@ -155,7 +155,7 @@ export class RezhimTransport implements SyncTransport {
     return result
   }
   request<T>(context: TransportContext & { path: string; method: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown }): Promise<T> {
-    if (!/^\/v1\/push\/(vapid-public-key|subscription|schedule|cancel|jobs)$/.test(context.path)) throw new SyncError('invalid')
+    if (!AUXILIARY_PATH.test(context.path)) throw new SyncError('invalid')
     return this.call(context.session.baseUrl, context.path, context.signal, context.method, context.body, (value) => record(value) as T, context.session.token)
   }
 }

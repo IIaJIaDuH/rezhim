@@ -69,3 +69,6 @@ export function secureId(): string {
 export function throwIfAborted(signal: AbortSignal): void {
   if (signal.aborted) throw new SyncError('aborted')
 }
+
+/** Пути, которые UI может вызвать с JWT семьи через FamilySyncClient (токен в UI не попадает). */
+export const AUXILIARY_PATH = /^\/v1\/(push\/(vapid-public-key|subscription|schedule|cancel|jobs)|agent\/(info|connect-code)|devices\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|nanny\/(config|signal|poll|alert))$/

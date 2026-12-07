@@ -39,7 +39,7 @@ export function createWebPushSender(opts: WebPushSenderOptions): PushSender {
       try {
         await webpush.sendNotification(
           { endpoint: checked.url.toString(), keys: payload.keys },
-          JSON.stringify({ title: payload.title, body: payload.body }),
+          JSON.stringify({ title: payload.title, body: payload.body, ...(payload.key ? { key: payload.key } : {}), ...(payload.url ? { url: payload.url } : {}) }),
           { TTL: payload.ttlSec, topic: payload.topic, timeout: opts.timeoutMs, agent },
         );
         return { ok: true };

@@ -8,6 +8,7 @@ import { learningWeight } from '@rezhim/core/engine.ts'
 import { historyOf } from '@rezhim/core/plan.ts'
 import { NotificationControls } from '../components/NotificationRuntime.tsx'
 import FamilySyncPanel from '../components/FamilySyncPanel.tsx'
+import AssistantPanel from '../components/AssistantPanel.tsx'
 import { syncClient } from '../lib/sync/instance.ts'
 import { Empty, ErrorView, Loading, ScreenHeader } from '../components/States.tsx'
 import { AutoIcon, BabyIcon, BellIcon, ClockIcon, DownloadIcon, MoonIcon, SunIcon, UploadIcon } from '../components/Icons.tsx'
@@ -294,6 +295,10 @@ export default function Settings({ data, now }: ScreenBase) {
 
           <section className="card p-5">
             <FamilySyncPanel client={syncClient} />
+          </section>
+
+          <section className="card p-5">
+            <AssistantPanel client={syncClient} />
           </section>
 
           <Group title="Перенос данных" icon={<DownloadIcon size={20} />} tone="t-diaper">

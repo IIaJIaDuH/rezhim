@@ -1,6 +1,6 @@
 import { liveQuery, type Subscription } from 'dexie'
 import { SyncStorage, bindingKey, pendingView, type OutboxRow, type StoredSession } from './storage.ts'
-import { SyncError, persistedDraftUrl, retryDelayMs, safeError, secureId, throwIfAborted, validateBaseUrl } from './security.ts'
+import { AUXILIARY_PATH, SyncError, persistedDraftUrl, retryDelayMs, safeError, secureId, throwIfAborted, validateBaseUrl } from './security.ts'
 import { assertAuth, assertInvite, assertMembers, assertOperation, assertPull, assertPush } from './validation.ts'
 import type { AuthResult, RemoteChange, SafeErrorCode, SyncDataAdapter, SyncDraft, SyncTransport, SyncView } from './types.ts'
 
@@ -279,11 +279,11 @@ export class FamilySyncClient {
       this.emit({ invite, error: null })
     })
   }
-  /** Для push runtime: JWT остаётся здесь, состояние/props получают только decoded JSON. */
+  /** Для push, ИИ-ассистента и видеоняни: JWT остаётся здесь, UI получает только decoded JSON. */
   async requestAuthenticated<T>(path: string, method: 'GET' | 'POST' | 'PUT' | 'DELETE', body?: unknown): Promise<T> {
     await this.initialize()
     const { transport } = this.requireConfiguration()
-    if (!transport.request || !/^\/v1\/push\/(vapid-public-key|subscription|schedule|cancel|jobs)$/.test(path)) throw new SyncError('invalid')
+    if (!transport.request || !AUXILIARY_PATH.test(path)) throw new SyncError('invalid')
     const controller = new AbortController()
     const session = await this.current(controller.signal)
     this.auxiliaryRequests.set(controller, session.generation)
