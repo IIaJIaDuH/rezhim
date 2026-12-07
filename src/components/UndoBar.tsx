@@ -69,7 +69,7 @@ export function UndoBar({ ticket, onDone }: { ticket: UndoTicket | null; onDone:
 
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 flex justify-center px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(96px+var(--dock-lift,0px)+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 transition-[bottom] duration-200"
       role="status"
       aria-live="polite"
     >

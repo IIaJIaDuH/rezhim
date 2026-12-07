@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChildSettings } from '@rezhim/core/model.ts'
 import { validateChild } from '@rezhim/core/model.ts'
 import { saveSettings } from '../lib/repository.ts'
@@ -33,6 +33,17 @@ const NOTIFICATIONS: { id: keyof ChildSettings['notifications']; label: string; 
 export default function Settings({ data, now }: ScreenBase) {
   const { snapshot, loading, error, refresh } = data
   const [draft, setDraft] = useState<ChildSettings | null>(null)
+  // Пока над лентой вкладок висит «Сохранить», плашка отмены поднимается выше —
+  // иначе она перекрывает кнопку и нажатие уходит в тост.
+  const dirty = draft !== null
+  useEffect(() => {
+    if (!dirty) return
+    const root = document.documentElement
+    root.style.setProperty('--dock-lift', '76px')
+    return () => {
+      root.style.removeProperty('--dock-lift')
+    }
+  }, [dirty])
   const [errors, setErrors] = useState<string[]>([])
   const [note, setNote] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)

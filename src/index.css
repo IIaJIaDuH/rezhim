@@ -770,4 +770,87 @@ dialog[open]::backdrop {
     background: var(--tone);
     box-shadow: 0 0 0 5px var(--tone-soft);
   }
+
+  /* ------------------------------------------------------------ видеоняня */
+  /* Всегда ночная: экран открывают в темноте у кроватки. */
+  .nanny {
+    --bg: #0b0a13;
+    --ink: #f4efe8;
+    --muted: #aaa2b6;
+    --card: rgb(255 255 255 / 6%);
+    --card-strong: rgb(255 255 255 / 10%);
+    --card-line: rgb(255 255 255 / 10%);
+    --track: rgb(255 255 255 / 8%);
+    --warn: #f0bf80;
+    color: var(--ink);
+    background:
+      radial-gradient(120% 70% at 50% -10%, rgb(90 80 216 / 32%), transparent 60%),
+      radial-gradient(80% 50% at 100% 100%, rgb(242 160 92 / 12%), transparent 60%),
+      #0b0a13;
+    animation: fade-in 0.25s ease-out;
+  }
+
+  .nanny-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 55%);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    backdrop-filter: blur(10px);
+  }
+
+  .nanny-pill .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 45%);
+  }
+
+  .nanny-pill.is-live .dot {
+    color: rgb(255 84 112 / 70%);
+    background: #ff5470;
+    box-shadow: 0 0 0 0 rgb(255 84 112 / 60%);
+    animation: pulse-dot 1.6s ease-out infinite;
+  }
+
+  .nanny-alert {
+    color: #fff;
+    background: linear-gradient(135deg, #ff5470, #ff8a5b);
+    box-shadow: 0 16px 40px -12px rgb(255 84 112 / 70%);
+    animation: pop-in 0.3s ease-out;
+  }
+
+  .nanny-radar {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    border: 2px solid rgb(170 165 255 / 70%);
+  }
+
+  .nanny-radar::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: 50%;
+    border: 2px solid rgb(170 165 255 / 60%);
+    animation: radar 1.8s ease-out infinite;
+  }
+}
+
+@keyframes radar {
+  from { transform: scale(1); opacity: 0.9; }
+  to { transform: scale(2.2); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nanny-radar::after,
+  .nanny-pill.is-live .dot {
+    animation: none;
+  }
 }

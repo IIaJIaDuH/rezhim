@@ -123,6 +123,9 @@ export async function runScenarios(h) {
     await Promise.all([first.evaluate((el) => el.click()), second.evaluate((el) => el.click())])
     await visible(page.getByRole('button', { name: 'Проснулся', exact: true }))
     await visible(other.getByRole('button', { name: 'Проснулся', exact: true }))
+    // The second tab took focus; in a hidden tab entrance animations stay paused
+    // and the export button never becomes stable. A person works in the visible tab.
+    await page.bringToFront()
     const file = await u.exportFile(page)
     assert.equal(file.sleeps.length, 1); assert.equal(file.sleeps[0].endAt, null)
     return { tabs: 2, records: 1, active: 1 }

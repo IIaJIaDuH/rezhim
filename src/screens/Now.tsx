@@ -8,6 +8,8 @@ import {
   BlobIcon,
   BottleIcon,
   BreastIcon,
+  CameraIcon,
+  ChevronIcon,
   DiaperIcon,
   DropIcon,
   MixedIcon,
@@ -16,6 +18,7 @@ import {
   SunIcon,
 } from '../components/Icons.tsx'
 import { usePlanBlocks } from '../components/NotificationRuntime.tsx'
+import { useNannyLauncher } from '../components/NannyLauncher.tsx'
 import { Field, Modal, inputClass } from '../components/Modal.tsx'
 import {
   DIAPER_KIND_LABEL,
@@ -90,6 +93,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
   // Хук вызывается всегда и до ранних return: раньше он жил в условной
   // ветке и менял порядок хуков при переходе «бодрствует ↔ спит».
   const planBlocks = usePlanBlocks()
+  const openNanny = useNannyLauncher()
 
   // Весь расчёт состояния — в ядре (общий с ассистентом): экран только показывает.
   const status = useMemo(() => dayStatus(snapshot, now), [snapshot, now])
@@ -440,6 +444,17 @@ export default function Now({ data, now, undo }: ScreenBase) {
           ) : null}
         </div>
       </div>
+
+      <button type="button" onClick={() => openNanny()} className="tap card flex items-center gap-3 p-3 pr-4 text-left">
+        <span className="bubble t-sleep" aria-hidden="true">
+          <CameraIcon size={20} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-[16px] font-semibold">Видеоняня</span>
+          <span className="text-[13px] text-[var(--muted)]">Второй телефон — камера у кроватки, о плаче придёт уведомление</span>
+        </span>
+        <ChevronIcon size={18} className="shrink-0 text-[var(--muted)]" />
+      </button>
 
       <p className="text-center text-[13px] text-[var(--muted)]">Окна и нормы — ориентир, не цель и не медицинская рекомендация.</p>
 

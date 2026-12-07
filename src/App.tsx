@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useData } from './hooks/useData.ts'
 import { useNow } from './ui/useNow.ts'
 import { applyTheme } from './ui/theme.ts'
@@ -16,6 +16,18 @@ import Journal from './screens/Journal.tsx'
 import Statistics from './screens/Statistics.tsx'
 import Settings from './screens/Settings.tsx'
 import { JournalIcon, NowIcon, PlanIcon, SettingsIcon, StatsIcon } from './components/Icons.tsx'
+import { NannyLauncherContext } from './components/NannyLauncher.tsx'
+import type { NannyRole } from './lib/nanny/session.ts'
+
+// Видеоняня грузится отдельным чанком: WebRTC и WebAudio не нужны на старте.
+const Nanny = lazy(() => import('./screens/Nanny.tsx'))
+
+/** ?nanny=watch из уведомления о плаче → сразу экран родителя. */
+function nannyFromUrl(): NannyRole | null | undefined {
+  const value = new URLSearchParams(window.location.search).get('nanny')
+  if (value === null) return undefined
+  return value === 'watch' ? 'parent' : value === 'camera' ? 'camera' : null
+}
 
 const TABS = [
   { id: 'now', label: 'Сейчас', Icon: NowIcon },
@@ -31,6 +43,14 @@ export default function App() {
   const data = useData()
   const now = useNow()
   const [tab, setTab] = useState<TabId>('now')
+  // undefined — закрыта; null — открыта, роль не выбрана.
+  const [nanny, setNanny] = useState<NannyRole | null | undefined>(nannyFromUrl)
+  const openNanny = useCallback((role?: NannyRole) => setNanny(role ?? null), [])
+  const closeNanny = useCallback(() => setNanny(undefined), [])
+  useEffect(() => {
+    // Параметр из уведомления одноразовый: при обновлении страницы няня не открывается снова.
+    if (new URLSearchParams(window.location.search).has('nanny')) window.history.replaceState(null, '', window.location.pathname)
+  }, [])
   const undo = useUndo()
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -93,6 +113,7 @@ export default function App() {
 
   return (
     <FamilyContext.Provider value={family}>
+      <NannyLauncherContext.Provider value={openNanny}>
       <NotificationRuntime snapshot={data.snapshot} pushApi={pushApi}>
         <div className="flex min-h-[100dvh] flex-col">
           <main
@@ -144,7 +165,13 @@ export default function App() {
             ))}
           </nav>
         </div>
+        {nanny !== undefined ? (
+          <Suspense fallback={null}>
+            <Nanny initialRole={nanny} onClose={closeNanny} />
+          </Suspense>
+        ) : null}
       </NotificationRuntime>
+      </NannyLauncherContext.Provider>
     </FamilyContext.Provider>
   )
 }
