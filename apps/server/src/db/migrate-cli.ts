@@ -8,8 +8,9 @@ import { defaultMigrationsFolder, openDb } from './index.js';
  */
 const cfg = loadConfig();
 const db = openDb(cfg.dbPath, defaultMigrationsFolder());
-const rows = db.$client.prepare('SELECT name, id FROM migrations ORDER BY id').all() as { name: string; id: string }[];
+// Журнал drizzle: хеш SQL и момент создания миграции (folderMillis из meta/_journal.json).
+const rows = db.$client.prepare('SELECT hash, created_at FROM __drizzle_migrations ORDER BY created_at').all() as { hash: string; created_at: number }[];
 console.log(`БД: ${cfg.dbPath}`);
 console.log(`Применено миграций: ${rows.length}`);
-for (const r of rows) console.log(`  ${r.id} ${r.name}`);
+for (const r of rows) console.log(`  ${new Date(Number(r.created_at)).toISOString()} ${r.hash.slice(0, 12)}`);
 db.$client.close();

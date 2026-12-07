@@ -2,8 +2,12 @@
 
 `apps/server` — самостоятельный npm-пакет: Fastify 5 + SQLite (`better-sqlite3`) + Drizzle-миграции,
 JWT на устройство, Web Push (VAPID). Один инстанс = **одна семья**, максимум **два** активных родителя
-(ТЗ §10, PLAN §8). Приложение работает без этого сервера полностью оффлайн; сервер нужен только
-чтобы два телефона видели записи друг друга и чтобы на iOS уходил Web Push.
+(ТЗ §10, PLAN §8). Приложение работает без этого сервера полностью оффлайн; сервер нужен, чтобы два
+телефона видели записи друг друга, чтобы уходил Web Push, для сигналинга видеоняни и для
+подключения ИИ-агента (Meta Muse и другие MCP-клиенты).
+
+Расчёты (окна, план, статистика) сервер не дублирует: он берёт их из общего пакета
+`packages/core`, того же, что считает на телефоне.
 
 Контракт HTTP: [`docs/SYNC.md`](../docs/SYNC.md). Развёртывание, переменные окружения, nginx,
 резервные копии: [`docs/DEPLOY.md`](../docs/DEPLOY.md).
@@ -15,7 +19,7 @@ cd apps/server
 npm ci                # ставит зависимости этого пакета (не трогает корневой pnpm-lock)
 npm run typecheck     # tsc --noEmit
 npm test              # vitest run — без сети, Fastify.inject + временный SQLite
-npm run build         # dist/*.js + копия drizzle/ в dist/drizzle/
+npm run build         # tsc --noEmit + esbuild-бандл dist/index.js (ядро вшито) + dist/drizzle/
 npm start             # node dist/index.js
 npm run dev           # tsx watch src/index.ts
 npm run db:migrate    # накатить миграции на REZHIM_DB (тот же код, что при старте)
@@ -63,6 +67,14 @@ Node.js ≥ 22.13 (`engines`); проверка велась на Node 24.21.
   ≤ 40 активных задач на устройство), тихие часы с переносом на их конец по таймзоне устройства,
   отмена и перезаказ по `key`. Worker доставки — только по явному `REZHIM_PUSH_WORKER=1`,
   таймер `unref`'нут и не удерживает процесс.
+- **ИИ-агент (MCP + OAuth 2.1).** `POST /v1/mcp` — удалённый MCP-сервер (Streamable HTTP, stateless):
+  11 инструментов (статус, план, статистика, журнал, профиль, запись сна/кормления/подгузника,
+  удаление) и 2 подсказки. Вход — OAuth 2.1 с динамической регистрацией и PKCE S256; согласие
+  подтверждается одноразовым кодом из приложения. Агент — устройство `kind = 'agent'`, пишет через
+  тот же `applyBatch`. Подробно — [`docs/ASSISTANT.md`](../docs/ASSISTANT.md).
+- **Видеоняня.** Сигналинг WebRTC в памяти (`/v1/nanny/poll|signal|config`), медиа идут P2P мимо
+  сервера; `/v1/nanny/alert` рассылает тревогу «малыш плачет» через Web Push остальным телефонам
+  семьи. Подробно — [`docs/NANNY.md`](../docs/NANNY.md).
 - **SSRF-защита push-endpoint'а.** Только `https`, только порт 443, без userinfo/фрагмента/литерального
   IP, хост точно из allowlist провайдеров, DNS-резолв проверяется на приватные/loopback/CGNAT/ULA
   адреса и при сохранении, и перед отправкой; соединение закрепляется за проверенным адресом,
@@ -80,8 +92,8 @@ Node.js ≥ 22.13 (`engines`); проверка велась на Node 24.21.
 - **Роль Observer — v2**, не реализована: все активные члены семьи — `parent` с полными правами.
 - **Service worker и клиентская очередь** — вне этого пакета; интеграция клиента описана в
   `docs/SYNC.md` и `docs/CLIENT-SYNC.md`.
-- **Префикс `/api` в nginx-шаблоне** не совпадает с маршрутами `/v1` сервера — до правки шаблона
-  production-запуск нерабочий (`docs/DEPLOY.md` §5).
+- **Сигналинг видеоняни живёт в памяти процесса.** После перезапуска телефоны переподключаются
+  сами; при нескольких процессах сервера (не поддерживается) комнаты бы разъехались.
 
 ## Тесты
 
@@ -89,31 +101,36 @@ Node.js ≥ 22.13 (`engines`); проверка велась на Node 24.21.
 test/auth.test.ts               23   setup/invite/throttle/лимит 2 (включая гонку)/JWT/CORS/лимиты тела
 test/sync.test.ts               46   push/pull, серверный курсор, идемпотентность, атомарность,
                                      three-way merge, tombstone/restore, конфликты, валидация, изоляция семьи
-test/settings.test.ts           31   настройки (16 негативных случаев), имена, устройства, отзыв
+test/settings.test.ts           30   настройки (негативные случаи), имена, устройства, отзыв
+test/patch.test.ts              14   частичные правки полей и их слияние
 test/push.test.ts               35   подписки, расписание, тихие часы, отмена, worker (mock отправки)
 test/push-jobs.test.ts           9   квоты задач, Retry-After
-test/push-endpoint.test.ts      61   SSRF-guard: диапазоны адресов, allowlist, DNS-rebinding
-test/regress-b3-b6-b7-b8.test.ts 14  регрессы bootstrap/конфликтов/кэша JWT/прав на настройки
+test/push-endpoint.test.ts      73   SSRF-guard: диапазоны адресов, allowlist, DNS-rebinding
+test/agent.test.ts              10   OAuth (метаданные, регистрация, PKCE, refresh, revoke), MCP, REST
+test/nanny.test.ts               4   сигналинг между устройствами семьи, изоляция, тревога и её лимит
+test/regress-*.test.ts          22   регрессы bootstrap/конфликтов/кэша JWT/прав на настройки
                            ----
-                           219 тестов, 7 файлов
+                           266 тестов, 11 файлов
 ```
-
-Сеть в тестах не используется: запросы идут через `Fastify.inject`, база — временный SQLite-файл
-с **настоящими** миграциями из `drizzle/`, отправка push — mock на границе `PushSender`.
 
 ## Структура
 
 ```
-src/index.ts          точка входа: конфиг, БД, sender, worker (по env), listen
-src/app.ts            все маршруты, CORS, обработчик ошибок, троттлинг, auth
+src/index.ts          точка входа: конфиг, TZ семьи, БД, sender, worker (по env), listen
+src/app.ts            сборка Fastify: CORS, обработчик ошибок и подключение модулей маршрутов
+src/http/             context (auth, IP, троттлинг), validate (zod), guards, errorHandler
+src/routes/           system (/health, /status, /setup), family, devices, sync, push
+src/agent/            mcp (JSON-RPC), oauth, pages (согласие), grants, tools, family (сборка состояния)
+src/nanny/            hub (комнаты в памяти), routes (config/poll/signal/alert)
 src/config.ts         переменные окружения (REZHIM_*)
 src/auth.ts           JWT (jose), HMAC приглашений, троттлинг
 src/errors.ts         AppError: код, русское сообщение, заголовки (Retry-After)
-src/db/schema.ts      12 таблиц Drizzle
+src/db/schema.ts      таблицы Drizzle (включая oauth_client/oauth_code/oauth_grant)
 src/db/index.ts       открытие SQLite + накат миграций, счётчик seq
 src/db/migrate-cli.ts CLI-миграции
 src/sync/             validators (zod), merge (three-way LWW), service (push/pull), conflicts
 src/push/             service (расписание/тихие часы), worker, sender (граница), webpush (VAPID), endpoint (SSRF)
-drizzle/              0000…0002 + meta — применяемые при старте миграции
-test/                 219 тестов
+scripts/build.mjs     esbuild: бандл src + packages/core, npm-зависимости внешние, копия drizzle/
+drizzle/              0000…0003 + meta — применяемые при старте миграции
+test/                 266 тестов
 ```

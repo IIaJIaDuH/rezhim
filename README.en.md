@@ -110,7 +110,13 @@ Five screens: **Now**, **Plan**, **Journal**, **Statistics**, **Settings**.
 - **Statistics** — today / 7 / 30 days against the age band; a night across midnight is split
   between days, so totals are not doubled.
 - **Settings** — child, rise and bedtime, manual window, soft mode, regressions, quiet hours, four
-  notification toggles, family and sync, export/import.
+  notification toggles, family and sync, AI assistant, export/import.
+- **Video nanny** (button on Now) — a second phone by the crib becomes a camera: video and sound go
+  directly between the phones over WebRTC, and an on-device cry detector wakes the parent with a push
+  notification. See [docs/NANNY.md](docs/NANNY.md) (Russian).
+- **AI assistant** — Meta Muse or any MCP client connects to the family with a one-time code: it
+  answers "how long has the baby been awake", shows the plan and statistics, and logs sleep, feeds
+  and diapers by voice. See [docs/ASSISTANT.md](docs/ASSISTANT.md) (Russian).
 
 Night mode switches itself from 22:00 to 07:00 and can be overridden. Windows and norms are a guide,
 not a goal and not medical advice; a mismatch between fact and plan is not painted red.
@@ -168,5 +174,5 @@ two phones; 1, 2, 5 need real devices.
 
 ## Not in v1
 
-Accounts and cloud by default, camera tracking and cry detection, native iOS, app stores, an
+Accounts and cloud by default, an LLM built into the app (the external agent does the thinking), native iOS, app stores, an
 observer role, several families per instance.

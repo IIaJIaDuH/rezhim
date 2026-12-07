@@ -11,10 +11,10 @@ cd apps/server
 npm ci                       # строго по package-lock.json; ставит devDeps (tsc/vitest/types)
 npm run typecheck            # tsc --noEmit — обязан выйти 0
 npm test                     # vitest run — без сети, только Fastify.inject + SQLite
-npm run build                # tsc → dist/*.js + копия drizzle/ → dist/drizzle/
+npm run build                # tsc --noEmit + esbuild → dist/index.js, dist/db/migrate-cli.js, dist/drizzle/
 ```
 
-`npm run build` собирает `dist/` **и** копирует миграции в `dist/drizzle/` (`*.sql` + `meta/_journal.json`, `meta/*_snapshot.json`). Сервер ищет миграции рядом со скомпилированным кодом (`dist/drizzle`), а не от `cwd`, поэтому его можно запускать из любого каталога. В `dist/` нет ни исходников, ни source maps с секретами — `sourceMap: true` в tsconfig.build создаёт `.map` только для отладки; packer в release их не берёт.
+`npm run build` проверяет типы, собирает esbuild-бандлы (общее ядро `packages/core` вшивается внутрь, npm-зависимости остаются внешними: `better-sqlite3` нативный) **и** копирует миграции в `dist/drizzle/` (`*.sql` + `meta/_journal.json`, `meta/*_snapshot.json`). Сервер ищет миграции рядом со скомпилированным кодом (`dist/drizzle`), а не от `cwd`, поэтому его можно запускать из любого каталога. В `dist/` нет ни исходников, ни source maps с секретами — esbuild пишет `.map` только для отладки; packer в release их не берёт.
 
 Проверка собранного сервера локально (только loopback, ничего не слушает наружу):
 
@@ -100,6 +100,22 @@ JWT=$(openssl rand -base64 48); SETUP=$(openssl rand -base64 32)
 | `REZHIM_MAX_OPS_PER_PUSH` | `200` | Операций в одном батче. |
 | `REZHIM_MAX_PULL_LIMIT` | `500` | Верхняя граница `limit` в pull. |
 
+### 2.5. ИИ-ассистент (MCP) и видеоняня
+
+| Переменная | По умолчанию | Смысл |
+|---|---|---|
+| `REZHIM_PUBLIC_URL` | *(пусто)* | Публичный адрес API: `https://glazkam.ru/api`. Пусто — MCP и OAuth выключены (`mcpEnabled: false`). Только `https://` (кроме localhost). |
+| `REZHIM_TZ` | `Europe/Moscow` | Часовой пояс семьи: в нём сервер считает «сегодня», план и время из голосовых команд агента. Неизвестный пояс — ошибка на старте. |
+| `REZHIM_MCP_ACCESS_TTL_HOURS` | `24` | Срок access-токена агента. |
+| `REZHIM_MCP_REFRESH_TTL_DAYS` | `90` | Срок refresh-токена (с ротацией). |
+| `REZHIM_MCP_CONNECT_CODE_TTL_MIN` | `15` | Срок одноразового кода подключения из приложения. |
+| `REZHIM_STUN_URLS` | `stun:stun.l.google.com:19302` | STUN для видеоняни, через запятую. |
+| `REZHIM_TURN_URLS` | *(пусто)* | TURN (coturn), если телефоны в разных сетях не соединяются напрямую. |
+| `REZHIM_TURN_USERNAME`, `REZHIM_TURN_CREDENTIAL` | *(пусто)* | Учётка TURN — секрет, только в `server.env`. |
+| `REZHIM_NANNY_POLL_MS` | `10000` | Сколько держать long-poll сигналинга. Должно быть меньше `proxy_read_timeout` nginx (30 с). |
+
+Подробности: [ASSISTANT.md](ASSISTANT.md), [NANNY.md](NANNY.md).
+
 Пример `/etc/rezhim/server.env` (значения-маркеры, не секреты):
 
 ```dotenv
@@ -117,6 +133,8 @@ REZHIM_VAPID_PUBLIC_KEY=__PUBLIC__
 REZHIM_VAPID_PRIVATE_KEY=__PRIVATE__
 REZHIM_VAPID_SUBJECT=mailto:__OPERATOR_EMAIL__
 REZHIM_PUSH_WORKER=1
+REZHIM_PUBLIC_URL=https://glazkam.ru/api
+REZHIM_TZ=Europe/Moscow
 ```
 
 Имена для systemd-шаблона (`__HOST_ENV_NAME__` = `REZHIM_HOST`, `__PORT_ENV_NAME__` = `REZHIM_PORT`, `__DATABASE_ENV_NAME__` = `REZHIM_DB`, `__JWT_SECRET_ENV_NAME__` = `REZHIM_JWT_SECRET`, `__SETUP_TOKEN_ENV_NAME__` = `REZHIM_SETUP_TOKEN`, `__PUBLIC_ORIGIN_ENV_NAME__` = `REZHIM_ALLOWED_ORIGINS`, `__VAPID_PUBLIC_KEY_ENV_NAME__` = `REZHIM_VAPID_PUBLIC_KEY`, `__VAPID_PRIVATE_KEY_ENV_NAME__` = `REZHIM_VAPID_PRIVATE_KEY`, `__VAPID_SUBJECT_ENV_NAME__` = `REZHIM_VAPID_SUBJECT`).
@@ -174,6 +192,15 @@ location /api/ {
     client_max_body_size 256k;   # = REZHIM_MAX_BODY_BYTES, 413 отдаёт backend
 }
 # /health, /healthz, /v1 публично не открываются (return 404 в шаблоне).
+
+# Метаданные OAuth для MCP-клиентов (RFC 9728 / RFC 8414) ищутся в корне домена:
+location ^~ /.well-known/oauth- {
+    proxy_pass http://127.0.0.1:8787/v1/.well-known/oauth-;
+    # те же proxy_set_header, что и для /api/
+}
+location ^~ /.well-known/openid-configuration {
+    proxy_pass http://127.0.0.1:8787/v1/.well-known/openid-configuration;
+}
 ```
 
 База клиента в HTTP-binding — **`https://glazkam.ru/api`** (без `/v1`). Имена маршрутов в `docs/SYNC.md` — внутренние (`/v1/...`); на проводе клиент добавляет их к базе без `/v1`. `X-Forwarded-For` **перезаписывается** (`$remote_addr`), поэтому `REZHIM_TRUST_PROXY=1` безопасен, а loopback-bootstrap через nginx по-прежнему закрыт (`setup_proxy_forbidden`).
@@ -182,7 +209,7 @@ location /api/ {
 
 ## 6. Миграции
 
-Drizzle-миграции лежат в `apps/server/drizzle/` (`0000_*.sql`, `0001_*.sql`, `0002_*.sql`, `meta/_journal.json`) и применяются **автоматически при старте** `openDb()` (и CLI `npm run db:migrate` — тот же код). Журнал — таблица `__drizzle_migrations` в самой БД. Новая версия сервера с новой миграцией изменяет схему при первом запуске — это изменение БД, поэтому **перед первым запуском новой версии нужна резервная копия** (§7).
+Drizzle-миграции лежат в `apps/server/drizzle/` (`0000_*.sql` … `0003_agent_oauth.sql`, `meta/_journal.json`) и применяются **автоматически при старте** `openDb()` (и CLI `npm run db:migrate` — тот же код). Журнал — таблица `__drizzle_migrations` в самой БД. Новая версия сервера с новой миграцией изменяет схему при первом запуске — это изменение БД, поэтому **перед первым запуском новой версии нужна резервная копия** (§7).
 
 Правила:
 - **Никогда** не редактировать уже применённый `0000_*.sql` / `0001_*.sql`. Новые изменения — только новая миграция (`npm run db:generate` → `drizzle/000N_*.sql` + обновлённый `meta/`), что и было сделано для `0001` (`ALTER TABLE change_log ADD fields`).
@@ -234,6 +261,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' -X POST https://glazkam.ru/api/setup \
 curl -sS -o /dev/null -w '%{http_code}\n' https://glazkam.ru/api/me  # 401 token_missing
 curl -sS -o /dev/null -w '%{http_code}\n' https://glazkam.ru/v1/me   # 404: прямой /v1 публично закрыт
 curl -sS -o /dev/null -w '%{http_code}\n' https://glazkam.ru/health # 404: health только локально
+curl -fsS https://glazkam.ru/.well-known/oauth-protected-resource/api/mcp   # JSON с resource …/api/mcp
 journalctl -u rezhim-server -n 50 --no-pager         # нет токенов/кодов в выводе
 ```
 
