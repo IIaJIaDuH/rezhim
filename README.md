@@ -8,6 +8,7 @@
 
 Платформы: **Android APK** и **PWA** — один код, две обёртки.
 
+- **Запуск, подключение и что осталось сделать: [docs/ROADMAP.md](docs/ROADMAP.md)**
 - ТЗ: [docs/TZ.md](docs/TZ.md) · план: [docs/PLAN.md](docs/PLAN.md)
 - Лицензия MIT, атрибуция заимствованного MIT-кода — в [NOTICE](NOTICE)
 
