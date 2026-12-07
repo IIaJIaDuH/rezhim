@@ -28,9 +28,11 @@ rezhim/
 │   │   ├── Statistics.tsx        "Statistics": today/7/30 against norms
 │   │   └── Settings.tsx          "Settings": child, family, notifications, transfer
 │   ├── components/               ← REUSABLE PARTS
-│   │   ├── Arc.tsx               window arc with the 75 % mark
+│   │   ├── Ring.tsx              window ring with the 75 % mark and a knob
+│   │   ├── Gauge.tsx             "value vs norm" scale
+│   │   ├── Icons.tsx             inline SVG icons (decorative, aria-hidden)
 │   │   ├── Modal.tsx             native <dialog>, accessible name, field label
-│   │   ├── States.tsx            empty / loading / error
+│   │   ├── States.tsx            empty / loading / error, screen header
 │   │   ├── UndoBar.tsx           10-second "Undo" bar, failed-undo error
 │   │   ├── FamilyContext.tsx     member names, entry author label
 │   │   ├── FamilySyncPanel.tsx   create a family, join by invite code

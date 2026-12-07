@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { DiaperRow, EntryType, FeedRow, SleepRow } from '../lib/model.ts'
 import { deleteEntry, restoreEntry, saveDiaper, saveFeed, saveSleep } from '../lib/repository.ts'
-import { Empty, ErrorView, Loading } from '../components/States.tsx'
+import { Empty, ErrorView, Loading, ScreenHeader } from '../components/States.tsx'
+import { BlobIcon, BottleIcon, BreastIcon, ChevronIcon, DiaperIcon, DropIcon, JournalIcon, MixedIcon, MoonIcon, SpoonIcon, SunIcon } from '../components/Icons.tsx'
 import { Field, Modal, inputClass } from '../components/Modal.tsx'
 import {
   DIAPER_KIND_LABEL,
@@ -23,11 +24,26 @@ type Row =
   | { type: 'diaper'; at: number; entry: DiaperRow }
 
 const FILTERS = [
-  { id: 'all', label: 'все' },
-  { id: 'sleep', label: 'сон' },
-  { id: 'feed', label: 'кормление' },
-  { id: 'diaper', label: 'подгузник' },
+  { id: 'all', label: 'все', Icon: JournalIcon },
+  { id: 'sleep', label: 'сон', Icon: MoonIcon },
+  { id: 'feed', label: 'кормление', Icon: BottleIcon },
+  { id: 'diaper', label: 'подгузник', Icon: DiaperIcon },
 ] as const
+
+const TONE = { sleep: 't-sleep', feed: 't-feed', diaper: 't-diaper' } as const
+
+/** Иконка строки по типу и виду записи. */
+function RowIcon({ row }: { row: Row }) {
+  if (row.type === 'sleep') return row.entry.kind === 'night' ? <MoonIcon size={20} /> : <SunIcon size={20} />
+  if (row.type === 'feed') {
+    const k = row.entry.kind
+    if (k === 'bottle') return <BottleIcon size={20} />
+    if (k === 'solid') return <SpoonIcon size={20} />
+    return <BreastIcon size={20} className={k === 'breast_r' ? '-scale-x-100' : ''} />
+  }
+  const k = row.entry.kind
+  return k === 'wet' ? <DropIcon size={20} /> : k === 'dirty' ? <BlobIcon size={20} /> : <MixedIcon size={20} />
+}
 
 type FilterId = (typeof FILTERS)[number]['id']
 
@@ -85,7 +101,7 @@ export default function Journal({ data, now, undo }: ScreenBase) {
   if (!snapshot) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium leading-tight">Журнал</h1>
+        <ScreenHeader title="Журнал" />
         <Empty title="Записей ещё нет" hint="Первый сон записывается кнопкой внизу «Сейчас», там же кормление и подгузник." />
       </div>
     )
@@ -104,23 +120,21 @@ export default function Journal({ data, now, undo }: ScreenBase) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-[22px] font-medium leading-tight">Журнал</h1>
-        <p className="text-[14px] text-[var(--muted)]">
-          {rows.length} {plural(rows.length, ['запись', 'записи', 'записей'])}
-        </p>
-      </header>
+    <div className="flex flex-col gap-5">
+      <ScreenHeader
+        title="Журнал"
+        kicker="Всё, что записано"
+        aside={
+          <p className="pill text-[14px]">
+            {rows.length} {plural(rows.length, ['запись', 'записи', 'записей'])}
+          </p>
+        }
+      />
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Фильтр записей">
         {FILTERS.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            onClick={() => setFilter(f.id)}
-            aria-pressed={filter === f.id}
-            className="tap rounded-xl border border-[var(--line)] px-4 text-[14px] text-[var(--muted)] aria-pressed:border-[var(--accent)] aria-pressed:text-[var(--ink)]"
-          >
+          <button key={f.id} type="button" onClick={() => setFilter(f.id)} aria-pressed={filter === f.id} className="tap chip">
+            <f.Icon size={17} />
             {f.label}
           </button>
         ))}
@@ -129,38 +143,52 @@ export default function Journal({ data, now, undo }: ScreenBase) {
       {rows.length === 0 ? (
         <Empty title="Под фильтр ничего не попало" hint="Смените фильтр или запишите новую запись на экране «Сейчас»." />
       ) : (
-        groups.map(([day, list]) => (
-          <section key={day} className="flex flex-col gap-1">
-            <h2 className="eyebrow">
-              {dayLabel(day, now)} · {list.length} {plural(list.length, ['запись', 'записи', 'записей'])}
-            </h2>
-            <ul className="divide-y divide-[var(--line)]">
-              {list.map((row) => (
-                <li key={`${row.type}-${row.entry.id}`}>
-                  <button
-                    type="button"
-                    onClick={() => setEditing(row)}
-                    className="tap flex w-full items-baseline gap-3 py-2 text-left text-[16px]"
-                  >
-                    <span className="w-[4.5rem] shrink-0 tabular-nums text-[14px] text-[var(--muted)]">
-                      {hhmm(row.type === 'sleep' ? row.entry.startAt : row.entry.at)}
-                    </span>
-                    <span className="flex-1">{summary(row)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          {groups.map(([day, list]) => (
+            <section key={day} className="flex flex-col gap-2">
+              <h2 className="flex items-baseline justify-between px-1">
+                <span className="text-[17px] font-semibold tracking-tight first-letter:uppercase">{dayLabel(day, now)}</span>
+                <span className="eyebrow">
+                  {' · '}
+                  {list.length} {plural(list.length, ['запись', 'записи', 'записей'])}
+                </span>
+              </h2>
+              <ul className="card divide-y divide-[var(--card-line)] overflow-hidden">
+                {list.map((row) => (
+                  <li key={`${row.type}-${row.entry.id}`}>
+                    <button
+                      type="button"
+                      onClick={() => setEditing(row)}
+                      className="tap group flex w-full items-center gap-3 px-3 py-2.5 text-left text-[16px] transition-colors hover:bg-[var(--track)] active:bg-[var(--track)]"
+                    >
+                      <span className={`bubble ${TONE[row.type]}`} aria-hidden="true">
+                        <RowIcon row={row} />
+                      </span>
+                      {/* В DOM время первым (как раньше), на экране — под описанием. */}
+                      <span className="flex min-w-0 flex-1 flex-col-reverse">
+                        <span className="tabular-nums text-[13px] text-[var(--muted)]">
+                          {hhmm(row.type === 'sleep' ? row.entry.startAt : row.entry.at)}
+                          {row.type === 'sleep' && row.entry.endAt ? `–${hhmm(row.entry.endAt)}` : ''}
+                        </span>{' '}
+                        <span className="break-words font-medium leading-snug">{summary(row)}</span>
+                      </span>
+                      <ChevronIcon size={18} className="shrink-0 text-[var(--muted)] opacity-50 transition-transform group-hover:translate-x-0.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
 
       {note ? (
-        <p className="text-[14px] text-[var(--warn)]" role="status" aria-live="polite">
+        <p className="pill self-start text-[var(--warn)]" role="status" aria-live="polite">
           {note}
         </p>
       ) : null}
 
-      <p className="text-[14px] text-[var(--muted)]">
+      <p className="text-center text-[13px] text-[var(--muted)]">
         Правка — тап по строке. Удаление мягкое: запись видно в базе, вернуть можно 10 секунд.
       </p>
 
@@ -349,14 +377,14 @@ function EditDialog({
           <button
             type="submit"
             disabled={saving}
-            className="tap flex-1 rounded-xl primary text-[16px] disabled:opacity-60"
+            className="tap primary flex-1 rounded-2xl text-[17px] disabled:opacity-60"
           >
             {saving ? 'сохраняем…' : 'Сохранить'}
           </button>
           <button
             type="button"
             onClick={onRemove}
-            className="tap rounded-xl border border-[var(--line)] px-4 text-[16px] text-[var(--muted)]"
+            className="tap btn rounded-2xl text-[16px] text-[var(--warn)]"
           >
             Удалить
           </button>

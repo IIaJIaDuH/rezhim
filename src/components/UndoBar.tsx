@@ -68,23 +68,30 @@ export function UndoBar({ ticket, onDone }: { ticket: UndoTicket | null; onDone:
   }
 
   return (
-    <div className="border-t border-[var(--line)] bg-[var(--surface)] px-4 py-2" role="status" aria-live="polite">
-      <div className="mx-auto flex w-full max-w-[420px] items-center gap-3 md:max-w-[680px] lg:max-w-[960px]">
-        <p className="flex-1 text-[14px] text-[var(--muted)]">{ticket.label}</p>
-        <button
-          type="button"
-          onClick={() => void undo()}
-          disabled={busy}
-          className="tap shrink-0 rounded-xl border border-[var(--line)] px-4 text-[16px] text-[var(--accent)] disabled:opacity-60"
-        >
-          {busy ? 'возвращаем…' : ticket.action}
-        </button>
+    <div
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(96px+env(safe-area-inset-bottom))] z-40 flex justify-center px-4"
+      role="status"
+      aria-live="polite"
+    >
+      <div key={ticketKey} className="toast rise pointer-events-auto relative w-full max-w-[440px] overflow-hidden">
+        <div className="flex items-center gap-3 py-1.5 pr-1.5 pl-4">
+          <p className="flex-1 text-[15px]">{ticket.label}</p>
+          <button
+            type="button"
+            onClick={() => void undo()}
+            disabled={busy}
+            className="tap shrink-0 rounded-2xl px-4 text-[16px] font-semibold text-[var(--toast-accent)] transition-transform active:scale-95 disabled:opacity-60"
+          >
+            {busy ? 'возвращаем…' : ticket.action}
+          </button>
+        </div>
+        {failure ? (
+          <p role="alert" className="px-4 pb-2 text-[14px] text-[var(--toast-accent)]">
+            {failure}
+          </p>
+        ) : null}
+        <span className="toast-bar absolute inset-x-0 bottom-0 h-[3px] bg-[var(--toast-accent)] opacity-70" aria-hidden="true" />
       </div>
-      {failure ? (
-        <p role="alert" className="mx-auto w-full max-w-[420px] pt-1 text-[14px] text-[var(--warn)] md:max-w-[680px] lg:max-w-[960px]">
-          {failure}
-        </p>
-      ) : null}
     </div>
   )
 }

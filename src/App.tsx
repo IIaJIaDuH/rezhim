@@ -15,13 +15,14 @@ import Plan from './screens/Plan.tsx'
 import Journal from './screens/Journal.tsx'
 import Statistics from './screens/Statistics.tsx'
 import Settings from './screens/Settings.tsx'
+import { JournalIcon, NowIcon, PlanIcon, SettingsIcon, StatsIcon } from './components/Icons.tsx'
 
 const TABS = [
-  { id: 'now', label: 'Сейчас' },
-  { id: 'plan', label: 'План' },
-  { id: 'journal', label: 'Журнал' },
-  { id: 'stats', label: 'Статистика' },
-  { id: 'settings', label: 'Настройки' },
+  { id: 'now', label: 'Сейчас', Icon: NowIcon },
+  { id: 'plan', label: 'План', Icon: PlanIcon },
+  { id: 'journal', label: 'Журнал', Icon: JournalIcon },
+  { id: 'stats', label: 'Статистика', Icon: StatsIcon },
+  { id: 'settings', label: 'Настройки', Icon: SettingsIcon },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -82,33 +83,43 @@ export default function App() {
   }, [])
 
   const base = { data, now, undo: { push: undo.push } }
+  const activeIndex = TABS.findIndex((t) => t.id === tab)
+
+  // Смена вкладки — с начала экрана: длинный журнал не оставляет план прокрученным.
+  const select = useCallback((id: TabId) => {
+    setTab(id)
+    window.scrollTo({ top: 0 })
+  }, [])
 
   return (
     <FamilyContext.Provider value={family}>
       <NotificationRuntime snapshot={data.snapshot} pushApi={pushApi}>
         <div className="flex min-h-[100dvh] flex-col">
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <main
-              id={`panel-${tab}`}
-              role="tabpanel"
-              aria-labelledby={`tab-${tab}`}
-              className="mx-auto w-full max-w-[430px] px-5 pt-7 pb-10 md:max-w-[700px] lg:max-w-[980px]"
-            >
+          <main
+            id={`panel-${tab}`}
+            role="tabpanel"
+            aria-labelledby={`tab-${tab}`}
+            className="mx-auto w-full max-w-[460px] px-5 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(128px+env(safe-area-inset-bottom))] md:max-w-[760px] md:px-8 lg:max-w-[1040px]"
+          >
+            {/* key — новый экран монтируется заново и проигрывает появление. */}
+            <div key={tab} className="rise">
               {tab === 'now' ? <Now {...base} /> : null}
               {tab === 'plan' ? <Plan {...base} /> : null}
               {tab === 'journal' ? <Journal {...base} /> : null}
               {tab === 'stats' ? <Statistics {...base} /> : null}
               {tab === 'settings' ? <Settings {...base} /> : null}
-            </main>
-          </div>
+            </div>
+          </main>
 
           <UndoBar ticket={undo.ticket} onDone={undo.clear} />
 
           <nav
             aria-label="Разделы"
             role="tablist"
-            className="tabbar sticky bottom-0 grid grid-cols-5 pb-[env(safe-area-inset-bottom)]"
+            className="tabbar grid grid-cols-5"
+            style={{ '--i': activeIndex } as React.CSSProperties}
           >
+            <span className="tab-indicator" aria-hidden="true" />
             {TABS.map((t, index) => (
               <button
                 key={t.id}
@@ -123,11 +134,12 @@ export default function App() {
                 aria-current={tab === t.id ? 'page' : undefined}
                 // Все вкладки в порядке табуляции: до неактивной можно дойти Tab,
                 // стрелки работают внутри группы.
-                onClick={() => setTab(t.id)}
+                onClick={() => select(t.id)}
                 onKeyDown={(event) => onTabKey(event, index)}
-                className="tab tap flex min-w-0 flex-col items-center justify-center px-0.5 pt-2 pb-1 text-[11px] leading-tight tracking-tight text-[var(--muted)] md:text-[13px] aria-selected:font-medium"
+                className="tab tap flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 text-[11px] leading-tight tracking-tight md:text-[12.5px]"
               >
-                {t.label}
+                <t.Icon size={23} />
+                <span className="max-w-full truncate">{t.label}</span>
               </button>
             ))}
           </nav>

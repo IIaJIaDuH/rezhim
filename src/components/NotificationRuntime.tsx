@@ -204,8 +204,8 @@ export function useNotificationRuntime(): NotificationRuntimeValue {
 
 /* ------------------------------------------------------------ контролы */
 
-const buttonClass = 'tap min-h-[48px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-[16px] disabled:opacity-60'
-const primaryClass = 'tap min-h-[48px] rounded-xl primary text-[16px] disabled:opacity-60'
+const buttonClass = 'tap btn text-[15px]'
+const primaryClass = 'tap primary rounded-2xl px-4 text-[16px] disabled:opacity-60'
 
 /** Блок «Уведомления» для экрана «Настройки». Ничего не спрашивает сам:
  *  каждая кнопка — явное действие родителя. Честно показывает: платформа,
@@ -217,12 +217,12 @@ export function NotificationControls(): ReactNode {
 
   return (
     <section className="flex flex-col gap-3" aria-labelledby="notif-heading">
-      <h2 id="notif-heading" className="eyebrow">
-        Уведомления
-      </h2>
+      <h3 id="notif-heading" className="text-[15px] font-semibold">
+        Что умеет это устройство
+      </h3>
 
       {native.conflict ? (
-        <p role="alert" className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-[14px] text-[var(--warn)]">
+        <p role="alert" className="card p-3 text-[14px] text-[var(--warn)]">
           два незакрытых сна — будильники молчат, пока не закроете лишний в журнале
         </p>
       ) : null}
@@ -248,8 +248,8 @@ export function NotificationControls(): ReactNode {
         </p>
       )}
 
-      <div className="flex flex-col gap-2 border-t border-[var(--line)] pt-3">
-        <h3 className="eyebrow">Push на iPhone и в браузере</h3>
+      <div className="flex flex-col gap-2 border-t border-[var(--card-line)] pt-3">
+        <h3 className="text-[15px] font-semibold">Push на iPhone и в браузере</h3>
         {push.unsupportedReason !== null ? (
           <p className="text-[14px] text-[var(--muted)]">{push.unsupportedReason}</p>
         ) : (

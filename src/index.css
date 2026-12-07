@@ -1,36 +1,92 @@
 @import "tailwindcss";
 
-/* «Ночь и тепло» — docs/DESIGN.md §2. Ночная основа, тёплый янтарный акцент,
- * крупное состояние ребёнка. День — тёплая бумага, ночь — почти чёрная. */
+/* «Рассвет и звёздная ночь» — docs/DESIGN.md §2.
+ * День — тёплый рассвет на бумаге, ночь — глубокое небо со звёздами.
+ * Один тёплый акцент (янтарь) и три тихих цвета типов записей: сон, еда, подгузник.
+ * Компоненты о теме не знают — читают только var(--…). */
 :root {
-  --bg: #fbf7f1;
+  --bg: #fbf6ef;
   --surface: #ffffff;
-  --line: #e7dfd3;
-  --ink: #1e1a16;
-  --muted: #6e6357;
-  --accent: #a9561f;
-  --accent-ink: #fff8f2;
+  --line: #eadfd1;
+  --ink: #1f1a17;
+  --muted: #6b5f53;
+  --accent: #a24f17;
+  --accent-1: #b85d1b;
+  --accent-2: #93410f;
+  --accent-ink: #fffaf4;
+  --accent-soft: rgb(184 93 27 / 10%);
   --warn: #8a5320;
-  --glow: 169 86 31;
-  /* Подложка нижней ленты: полупрозрачная, чтобы работал backdrop-filter. */
-  --tabbar-bg: color-mix(in srgb, var(--bg) 88%, transparent);
-  /* Затемнение под диалогом: тёплое днём, почти чёрное ночью. */
-  --backdrop: rgb(30 26 22 / 45%);
+  --glow: 184 93 27;
+
+  /* типы записей: только иконки, точки и полосы — не текст */
+  --sleep: #5a50d8;
+  --sleep-2: #4338b8;
+  --sleep-ink: #ffffff;
+  --sleep-soft: rgb(90 80 216 / 11%);
+  --sleep-glow: 90 80 216;
+  --feed: #cf6f1d;
+  --feed-soft: rgb(207 111 29 / 12%);
+  --diaper: #178a7b;
+  --diaper-soft: rgb(23 138 123 / 11%);
+  --ok: #178a7b;
+
+  /* стекло */
+  --card: rgb(255 255 255 / 70%);
+  --card-strong: rgb(255 255 255 / 92%);
+  --card-line: rgb(120 86 52 / 12%);
+  --shadow: 0 1px 2px rgb(60 40 20 / 4%), 0 16px 36px -22px rgb(90 58 28 / 32%);
+  --input-bg: rgb(255 255 255 / 80%);
+  --track: rgb(120 86 52 / 14%);
+  --sheet: #fffbf6;
+
+  --tabbar-bg: rgb(255 252 248 / 72%);
+  --backdrop: rgb(40 28 18 / 38%);
+  --toast-bg: #221c18;
+  --toast-ink: #fbf3ea;
+  --toast-muted: #cfc2b4;
+  --toast-accent: #ffb877;
   color-scheme: light;
 }
 
 html.night {
-  --bg: #12100e;
-  --surface: #1b1815;
-  --line: #302a24;
-  --ink: #f3ede4;
-  --muted: #a79a8a;
-  --accent: #e4a05c;
-  --accent-ink: #241a10;
-  --warn: #e9b878;
-  --glow: 228 160 92;
-  --tabbar-bg: color-mix(in srgb, var(--surface) 86%, transparent);
-  --backdrop: rgb(0 0 0 / 70%);
+  --bg: #0b0a13;
+  --surface: #17151f;
+  --line: #2a2735;
+  --ink: #f4efe8;
+  --muted: #aaa2b6;
+  --accent: #f2ab62;
+  --accent-1: #f7b973;
+  --accent-2: #e5883a;
+  --accent-ink: #261406;
+  --accent-soft: rgb(242 171 98 / 13%);
+  --warn: #f0bf80;
+  --glow: 242 160 92;
+
+  --sleep: #aaa5ff;
+  --sleep-2: #7d74f2;
+  --sleep-ink: #110e29;
+  --sleep-soft: rgb(170 165 255 / 13%);
+  --sleep-glow: 140 130 255;
+  --feed: #f4ad66;
+  --feed-soft: rgb(244 173 102 / 13%);
+  --diaper: #63d5c2;
+  --diaper-soft: rgb(99 213 194 / 12%);
+  --ok: #63d5c2;
+
+  --card: rgb(255 255 255 / 4.5%);
+  --card-strong: rgb(30 27 42 / 92%);
+  --card-line: rgb(255 255 255 / 8%);
+  --shadow: inset 0 1px 0 rgb(255 255 255 / 4%), 0 22px 44px -26px rgb(0 0 0 / 85%);
+  --input-bg: rgb(255 255 255 / 5%);
+  --track: rgb(255 255 255 / 10%);
+  --sheet: #15131d;
+
+  --tabbar-bg: rgb(22 20 32 / 72%);
+  --backdrop: rgb(0 0 0 / 62%);
+  --toast-bg: #f4efe8;
+  --toast-ink: #1b1712;
+  --toast-muted: #5e5449;
+  --toast-accent: #9a4712;
   color-scheme: dark;
 }
 
@@ -42,16 +98,68 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   font-feature-settings: "tnum" 1, "cv11" 1;
   -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  transition: background-color 0.6s ease;
 }
 
 body {
-  /* нижняя панель + safe area: контент не заезжает под неё */
+  min-height: 100dvh;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Небо: день — рассвет с мягкими пятнами света, ночь — глубокая синева и луна. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(55% 38% at 92% -6%, rgb(255 178 110 / 42%), transparent 70%),
+    radial-gradient(48% 34% at -8% 26%, rgb(196 181 253 / 26%), transparent 72%),
+    radial-gradient(60% 40% at 110% 105%, rgb(253 200 160 / 30%), transparent 70%),
+    linear-gradient(180deg, #fdeedd 0%, var(--bg) 46%);
+  transition: opacity 0.6s ease;
+}
+
+html.night body::before {
+  background:
+    radial-gradient(40% 28% at 78% -4%, rgb(var(--glow) / 22%), transparent 70%),
+    radial-gradient(55% 40% at -10% 18%, rgb(108 92 230 / 22%), transparent 72%),
+    radial-gradient(60% 45% at 110% 90%, rgb(60 50 140 / 26%), transparent 70%),
+    linear-gradient(180deg, #171332 0%, #0e0c1c 38%, var(--bg) 70%);
+}
+
+/* Звёзды: только ночью, тихо мерцают. */
+html.night body::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 35%;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, rgb(255 255 255 / 85%), transparent 60%),
+    radial-gradient(1px 1px at 140px 80px, rgb(255 255 255 / 60%), transparent 60%),
+    radial-gradient(1.5px 1.5px at 90px 160px, rgb(255 240 220 / 80%), transparent 60%),
+    radial-gradient(1px 1px at 210px 210px, rgb(255 255 255 / 50%), transparent 60%),
+    radial-gradient(1px 1px at 60px 250px, rgb(220 220 255 / 70%), transparent 60%),
+    radial-gradient(1.5px 1.5px at 250px 40px, rgb(255 255 255 / 70%), transparent 60%);
+  background-size: 280px 280px;
+  mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+  animation: twinkle 6s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+
 /* Сбросы типографики — в @layer base: утилиты Tailwind тоже живут в слое и
-   иначе проигрывают unlayered-правилу, из-за чего text-[…], font-medium и
-   цвет кнопок не применялись вовсе (у A-кнопок наследовался цвет текста). */
+   иначе проигрывают unlayered-правилу. */
 @layer base {
   button {
     font: inherit;
@@ -73,12 +181,24 @@ body {
   textarea {
     font-size: max(16px, 1em);
   }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  /* Размер нативных флажков — в слое base, чтобы тумблер .switch мог его перебить. */
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 24px;
+    height: 24px;
+    accent-color: var(--accent);
+  }
 }
 
 :where(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 12px;
 }
 
 /* крупные цели: тач ≥ 48 px (docs/DESIGN.md §4) */
@@ -86,7 +206,6 @@ body {
   min-height: 48px;
 }
 
-/* ни один контрол не мельче 48 px — в том числе ссылки внутри текста */
 :where(button, select, textarea, a, input:not([type="checkbox"]):not([type="radio"]):not([type="file"])) {
   min-height: 48px;
 }
@@ -95,102 +214,546 @@ body {
   min-width: 48px;
 }
 
-input[type="checkbox"] {
-  width: 24px;
-  height: 24px;
-  accent-color: var(--accent);
+/* Диалог — шторка снизу на телефоне и карточка по центру на широком экране. */
+dialog {
+  border: 1px solid var(--card-line);
+  border-bottom: 0;
+  background: var(--sheet);
+  color: var(--ink);
+  border-radius: 28px 28px 0 0;
+  padding: 0 0 env(safe-area-inset-bottom);
+  margin: auto auto 0;
+  width: 100%;
+  max-width: 560px;
+  max-height: 92dvh;
+  box-shadow: 0 -20px 60px -20px rgb(0 0 0 / 35%);
 }
 
-dialog {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink);
-  border-radius: 16px;
-  padding: 0;
-  max-width: min(92vw, 420px);
+dialog[open] {
+  animation: sheet-up 0.42s cubic-bezier(0.2, 0.9, 0.25, 1) both;
 }
 
 dialog::backdrop {
   background: var(--backdrop);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+dialog[open]::backdrop {
+  animation: fade-in 0.3s ease both;
+}
+
+@media (min-width: 640px) {
+  dialog {
+    margin: auto;
+    max-width: 460px;
+    border-radius: 28px;
+    border-bottom: 1px solid var(--card-line);
+    padding-bottom: 0;
+  }
+
+  dialog[open] {
+    animation: pop-in 0.32s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  }
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 0.55; transform: scale(0.985); }
+  50% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pulse-dot {
+  0% { box-shadow: 0 0 0 0 currentColor; }
+  70% { box-shadow: 0 0 0 9px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+
+@keyframes shine {
+  0%, 72% { transform: translateX(-120%) skewX(-18deg); }
+  100% { transform: translateX(220%) skewX(-18deg); }
+}
+
+@keyframes drain {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
 
-/* Тёплое свечение под главным состоянием: единственный «объём» в приложении. */
-html.night body::before {
-  content: "";
-  position: fixed;
-  inset: 0 0 auto;
-  height: 46dvh;
-  background: radial-gradient(120% 80% at 50% 0%, rgb(var(--glow) / 18%), transparent 70%);
-  pointer-events: none;
-}
-
-/* Компонентные классы — в @layer components: unlayered-правило бьёт утилиты
-   Tailwind (утилиты живут в слое), из-за чего text-[16px] и disabled:opacity-60
-   на кнопках не применялись. В слое приоритет отдан утилитам. */
+/* Компонентные классы — в @layer components: утилиты Tailwind их перебивают. */
 @layer components {
+  /* Заголовок экрана. */
+  .title {
+    font-size: 30px;
+    line-height: 1.1;
+    font-weight: 650;
+    letter-spacing: -0.028em;
+  }
+
   /* Подпись раздела: мелко, тихо, без капса. */
   .eyebrow {
     font-size: 13px;
+    font-weight: 500;
     letter-spacing: 0.01em;
     color: var(--muted);
   }
 
   /* Крупное состояние: цифры первыми, единицы тише. */
   .state {
-    font-size: clamp(44px, 13vw, 64px);
+    font-size: clamp(50px, 15vw, 68px);
     line-height: 1;
-    font-weight: 500;
-    letter-spacing: -0.02em;
+    font-weight: 600;
+    letter-spacing: -0.045em;
     font-variant-numeric: tabular-nums;
+    font-family: ui-rounded, "SF Pro Rounded", ui-sans-serif, system-ui, sans-serif;
   }
 
-  /* Главное действие: одно на экран, на всю ширину, тёплое. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-family: ui-rounded, "SF Pro Rounded", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+
+  /* Стеклянная карточка. */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-line);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  /* Главное действие: тёплый градиент, мягкое свечение, отклик на нажатие. */
   .primary {
-    background: var(--accent);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 0;
+    /* сплошной цвет под градиентом: фолбэк и опора для проверки контраста */
+    background-color: var(--accent-2);
+    background-image: linear-gradient(135deg, var(--accent-1), var(--accent-2));
     color: var(--accent-ink);
     font-size: 19px;
-    font-weight: 500;
-    letter-spacing: 0.01em;
-    box-shadow: 0 10px 30px -14px rgb(var(--glow) / 70%);
+    font-weight: 600;
+    letter-spacing: 0.005em;
+    box-shadow: 0 16px 36px -16px rgb(var(--glow) / 80%), inset 0 1px 0 rgb(255 255 255 / 22%);
+    transition: transform 0.18s ease, box-shadow 0.25s ease, filter 0.2s ease;
   }
 
-  /* Тихая кнопка-плитка. */
-  .tile {
-    border: 1px solid var(--line);
-    background: var(--surface);
+  .primary:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+
+  .primary:active:not(:disabled) {
+    transform: scale(0.975);
+    box-shadow: 0 8px 20px -12px rgb(var(--glow) / 80%), inset 0 1px 0 rgb(255 255 255 / 22%);
+  }
+
+  .primary.sleepy {
+    background-color: var(--sleep-2);
+    background-image: linear-gradient(135deg, var(--sleep), var(--sleep-2));
+    color: var(--sleep-ink);
+    box-shadow: 0 16px 36px -16px rgb(var(--sleep-glow) / 85%), inset 0 1px 0 rgb(255 255 255 / 22%);
+  }
+
+  /* Пробегающий блик на главной кнопке. */
+  .shine::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 40%;
+    z-index: -1;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 28%), transparent);
+    animation: shine 5.5s ease-in-out infinite;
+  }
+
+  /* Вторичная кнопка. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 16px;
+    border: 1px solid var(--card-line);
+    background: var(--card);
     color: var(--ink);
+    padding: 0 18px;
+    font-weight: 500;
+    transition: transform 0.15s ease, background-color 0.2s ease, border-color 0.2s ease;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--accent) 35%, var(--card-line));
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .btn:disabled {
+    opacity: 0.55;
+  }
+
+  /* Плитка быстрого действия. */
+  .tile {
+    border: 1px solid var(--card-line);
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+  }
+
+  .tile:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--accent) 30%, var(--card-line));
+  }
+
+  .tile:active:not(:disabled) {
+    transform: scale(0.96);
   }
 
   .tile[aria-pressed="true"] {
     border-color: var(--accent);
+    background: var(--accent-soft);
     color: var(--accent);
   }
 
-  /* Нижняя лента вкладок: просвечивает фон, тёплый маркер активной. */
+  /* Кружок под иконкой, окрашен по типу записи. */
+  .bubble {
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 14px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .t-sleep { --tone: var(--sleep); --tone-soft: var(--sleep-soft); }
+  .t-feed { --tone: var(--feed); --tone-soft: var(--feed-soft); }
+  .t-diaper { --tone: var(--diaper); --tone-soft: var(--diaper-soft); }
+  .t-wake { --tone: var(--accent); --tone-soft: var(--accent-soft); }
+
+  .bubble:is(.t-sleep, .t-feed, .t-diaper, .t-wake) {
+    background: var(--tone-soft);
+    color: var(--tone);
+  }
+
+  /* Сегментный переключатель (группа кнопок с aria-pressed). */
+  .seg {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 18px;
+    background: var(--track);
+  }
+
+  .seg > button {
+    flex: 1 1 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 14px;
+    font-size: 15px;
+    color: var(--muted);
+    transition: background-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, transform 0.15s ease;
+  }
+
+  .seg > button:active {
+    transform: scale(0.97);
+  }
+
+  .seg > button[aria-pressed="true"] {
+    background: var(--card-strong);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 6px 16px -8px rgb(0 0 0 / 30%);
+  }
+
+  /* Чип-фильтр. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    border: 1px solid var(--card-line);
+    background: var(--card);
+    padding: 0 16px;
+    font-size: 15px;
+    color: var(--muted);
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+  }
+
+  .chip:active {
+    transform: scale(0.96);
+  }
+
+  .chip[aria-pressed="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--bg);
+    font-weight: 600;
+  }
+
+  /* Поле ввода. */
+  .field {
+    width: 100%;
+    border-radius: 16px;
+    border: 1px solid var(--card-line);
+    background: var(--input-bg);
+    padding: 10px 14px;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .field:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+
+  /* Переключатель-тумблер поверх нативного checkbox: роль и метка остаются. */
+  input[type="checkbox"].switch {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: 52px;
+    height: 32px;
+    margin: 0;
+    border-radius: 999px;
+    background: var(--track);
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+
+  input[type="checkbox"].switch::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 25%);
+    transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+
+  input[type="checkbox"].switch:checked {
+    background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+  }
+
+  input[type="checkbox"].switch:checked::before {
+    transform: translateX(20px);
+  }
+
+  /* Мягкая плашка-пилюля. */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 14px;
+    background: var(--card);
+    border: 1px solid var(--card-line);
+    color: var(--muted);
+  }
+
+  /* Пульсирующая точка «идёт сейчас». */
+  .live-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: currentColor;
+    animation: pulse-dot 1.8s ease-out infinite;
+  }
+
+  /* Скелет загрузки. */
+  .skeleton {
+    border-radius: 18px;
+    background: linear-gradient(90deg, var(--track) 25%, color-mix(in srgb, var(--track) 40%, transparent) 50%, var(--track) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+
+  /* Появление экрана и его блоков по очереди. */
+  .rise {
+    animation: rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .stagger > * {
+    animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .stagger > :nth-child(2) { animation-delay: 50ms; }
+  .stagger > :nth-child(3) { animation-delay: 100ms; }
+  .stagger > :nth-child(4) { animation-delay: 150ms; }
+  .stagger > :nth-child(5) { animation-delay: 200ms; }
+  .stagger > :nth-child(6) { animation-delay: 250ms; }
+  .stagger > :nth-child(7) { animation-delay: 300ms; }
+  .stagger > :nth-child(n + 8) { animation-delay: 350ms; }
+
+  /* Нижняя лента вкладок: парящая стеклянная капсула. */
   .tabbar {
-    border-top: 1px solid var(--line);
+    position: fixed;
+    left: 50%;
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    z-index: 30;
+    transform: translateX(-50%);
+    width: min(calc(100% - 20px), 540px);
+    padding: 6px;
+    border-radius: 28px;
+    border: 1px solid var(--card-line);
     background: var(--tabbar-bg);
-    backdrop-filter: blur(6px);
+    box-shadow: 0 18px 40px -18px rgb(0 0 0 / 40%), inset 0 1px 0 rgb(255 255 255 / 6%);
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+  }
+
+  .tab-indicator {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: calc(6px + var(--i) * (100% - 12px) / 5);
+    width: calc((100% - 12px) / 5);
+    border-radius: 22px;
+    background: var(--accent-soft);
+    transition: left 0.5s cubic-bezier(0.3, 1.3, 0.5, 1);
+    pointer-events: none;
+  }
+
+  .tab {
+    position: relative;
+    z-index: 1;
+    border-radius: 22px;
+    color: var(--muted);
+    transition: color 0.25s ease, transform 0.15s ease;
+  }
+
+  .tab:active {
+    transform: scale(0.94);
+  }
+
+  .tab svg {
+    transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1);
   }
 
   .tab[aria-selected="true"] {
-    color: var(--ink);
+    color: var(--accent);
+    font-weight: 600;
   }
 
-  .tab[aria-selected="true"]::after {
+  .tab[aria-selected="true"] svg {
+    transform: translateY(-1px) scale(1.08);
+  }
+
+  /* Тост отмены над лентой вкладок. */
+  .toast {
+    background: var(--toast-bg);
+    color: var(--toast-ink);
+    border-radius: 20px;
+    box-shadow: 0 20px 40px -16px rgb(0 0 0 / 45%);
+  }
+
+  .toast-bar {
+    transform-origin: left;
+    animation: drain 10s linear both;
+  }
+
+  /* Линия времени плана: точка и нить слева от строки. */
+  .timeline > li {
+    position: relative;
+    padding-left: 26px;
+  }
+
+  .timeline > li::before {
     content: "";
-    display: block;
-    width: 18px;
-    height: 2px;
-    margin: 5px auto 0;
-    border-radius: 2px;
-    background: var(--accent);
+    position: absolute;
+    left: 6px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--track);
+  }
+
+  .timeline > li:first-child::before { top: 50%; }
+  .timeline > li:last-child::before { bottom: 50%; }
+
+  .timeline > li::after {
+    content: "";
+    position: absolute;
+    left: 1px;
+    top: 50%;
+    width: 12px;
+    height: 12px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2.5px solid var(--tone, var(--muted));
+  }
+
+  .timeline > li.t-feed::after {
+    width: 8px;
+    height: 8px;
+    left: 3px;
+    margin-top: -4px;
+    border: 0;
+    background: var(--tone);
+  }
+
+  .timeline > li.is-past {
+    opacity: 0.58;
+  }
+
+  .timeline > li.is-past::after {
+    background: var(--tone, var(--muted));
+  }
+
+  .timeline > li.is-now::after {
+    background: var(--tone);
+    box-shadow: 0 0 0 5px var(--tone-soft);
   }
 }

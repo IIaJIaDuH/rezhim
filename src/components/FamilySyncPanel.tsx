@@ -1,9 +1,10 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useFamilySync } from '../hooks/useFamilySync.ts'
 import { SyncError, type FamilySyncClient, type SyncDraft } from '../lib/sync/index.ts'
+import { UsersIcon } from './Icons.tsx'
 
-const control = 'min-h-12 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 disabled:opacity-50'
-const button = 'min-h-12 rounded-lg border border-[var(--line)] px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50'
+const control = 'field min-h-12 disabled:opacity-50'
+const button = 'btn min-h-12 py-2 disabled:cursor-not-allowed disabled:opacity-50'
 const labels = { child: 'Настройки ребёнка', sleep: 'Сон', feed: 'Кормление', diaper: 'Подгузник' }
 const date = (at: number | string) => new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(at))
 
@@ -54,11 +55,14 @@ export default function FamilySyncPanel({ client }: { client: FamilySyncClient }
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-4 text-[var(--ink)]">
       <header>
-        <h2 id={`${id}-title`} className="text-[22px] font-medium leading-tight">Семья и синхронизация</h2>
+        <div className="flex items-center gap-3">
+          <span className="bubble t-sleep" aria-hidden="true"><UsersIcon size={20} /></span>
+          <h2 id={`${id}-title`} className="text-[18px] font-semibold tracking-tight">Семья и синхронизация</h2>
+        </div>
         <p className="mt-2 text-sm text-[var(--muted)]">Без подключения всё работает на этом устройстве. Отправка записей на сервер начнётся только после вашего действия.</p>
       </header>
-      <div aria-live="polite" aria-atomic="true">
-        <p>{phaseText}</p>
+      <div aria-live="polite" aria-atomic="true" className="rounded-[20px] bg-[var(--track)] px-4 py-3">
+        <p className="flex items-center gap-2 font-medium"><span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${sync.connected && !sync.error ? 'bg-[var(--ok)]' : 'bg-[var(--muted)]'}`} />{phaseText}</p>
         {sync.lastSync !== null && <p className="mt-1 text-sm text-[var(--muted)]">Последний успешный обмен: {date(sync.lastSync)}</p>}
         {sync.nextRetryAt !== null && sync.error && <p className="mt-1 text-sm">Следующая попытка не раньше {date(sync.nextRetryAt)}.</p>}
       </div>
@@ -66,30 +70,30 @@ export default function FamilySyncPanel({ client }: { client: FamilySyncClient }
       {!sync.connected && (
         <form onSubmit={submit} className="space-y-4">
           <div>
-            <label htmlFor={`${id}-url`} className="mb-1 block text-sm">Адрес API</label>
+            <label htmlFor={`${id}-url`} className="mb-1 block text-sm font-medium text-[var(--muted)]">Адрес API</label>
             <input id={`${id}-url`} type="url" value={value.baseUrl} onChange={(event) => updateDraft({ ...value, baseUrl: event.target.value })} onBlur={() => void run(() => sync.saveDraft(value))} className={control} placeholder="https://glazkam.ru" autoComplete="off" spellCheck={false} required disabled={busy} aria-describedby={`${id}-url-help`} />
             <p id={`${id}-url-help`} className="mt-1 text-sm text-[var(--muted)]">HTTPS без логина и пароля. Адрес с портом завершите /. На glazkam.ru адрес заполняется автоматически.</p>
           </div>
           <div>
-            <label htmlFor={`${id}-name`} className="mb-1 block text-sm">Ваше имя для второго родителя</label>
+            <label htmlFor={`${id}-name`} className="mb-1 block text-sm font-medium text-[var(--muted)]">Ваше имя для второго родителя</label>
             <input id={`${id}-name`} value={value.caregiverName} onChange={(event) => updateDraft({ ...value, caregiverName: event.target.value }, true)} className={control} autoComplete="nickname" maxLength={80} required disabled={busy} />
           </div>
           <fieldset disabled={disabled}>
-            <legend className="text-sm">Как подключиться</legend>
+            <legend className="text-sm font-medium text-[var(--muted)]">Как подключиться</legend>
             <div className="flex flex-wrap gap-x-5">
               <label className="flex min-h-12 items-center gap-2"><input type="radio" name={`${id}-mode`} checked={mode === 'join'} onChange={() => setMode('join')} />По приглашению</label>
               <label className="flex min-h-12 items-center gap-2"><input type="radio" name={`${id}-mode`} checked={mode === 'create'} onChange={() => setMode('create')} />Первое устройство</label>
             </div>
           </fieldset>
           {mode === 'create' ? <div>
-            <label htmlFor={`${id}-setup`} className="mb-1 block text-sm">Токен первоначальной настройки</label>
+            <label htmlFor={`${id}-setup`} className="mb-1 block text-sm font-medium text-[var(--muted)]">Токен первоначальной настройки</label>
             <input id={`${id}-setup`} type="password" value={setupToken} onChange={(event) => setSetupToken(event.target.value)} autoComplete="off" spellCheck={false} className={control} required disabled={disabled} aria-describedby={`${id}-secret-help`} />
           </div> : <div>
-            <label htmlFor={`${id}-invite`} className="mb-1 block text-sm">Код приглашения — 6 цифр</label>
+            <label htmlFor={`${id}-invite`} className="mb-1 block text-sm font-medium text-[var(--muted)]">Код приглашения — 6 цифр</label>
             <input id={`${id}-invite`} type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={inviteCode} onChange={(event) => setInviteCode(event.target.value.replace(/\D/g, ''))} autoComplete="off" className={control} required disabled={disabled} aria-describedby={`${id}-secret-help`} />
           </div>}
           <p id={`${id}-secret-help`} className="text-sm text-[var(--muted)]">Код и токен настройки не сохраняются. После попытки подключения поле очищается.</p>
-          <button type="submit" disabled={disabled} className={`${button} primary w-full`}>{sync.actionPending ? 'Подключаем…' : mode === 'create' ? 'Создать семью и включить обмен' : 'Присоединиться и включить обмен'}</button>
+          <button type="submit" disabled={disabled} className="tap primary w-full rounded-2xl py-2 text-[16px] disabled:cursor-not-allowed disabled:opacity-50">{sync.actionPending ? 'Подключаем…' : mode === 'create' ? 'Создать семью и включить обмен' : 'Присоединиться и включить обмен'}</button>
         </form>
       )}
       {sync.connected && (
@@ -100,7 +104,7 @@ export default function FamilySyncPanel({ client }: { client: FamilySyncClient }
             {sync.members.length ? sync.members.map((member) => <li key={member.id}>{member.name}{member.id === sync.member?.id ? ' — это устройство' : ' — второй родитель'}</li>) : <li>Список участников ещё не получен.</li>}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={disabled} onClick={() => void run(sync.sync)} className={`${button} primary`}>Синхронизировать сейчас</button>
+            <button type="button" disabled={disabled} onClick={() => void run(sync.sync)} className="tap primary rounded-2xl px-4 py-2 text-[16px] disabled:cursor-not-allowed disabled:opacity-50">Синхронизировать сейчас</button>
             <button type="button" disabled={disabled} onClick={() => void run(sync.connect)} className={button}>Проверить доступ</button>
             <button type="button" disabled={disabled || sync.members.length >= 2} onClick={() => void run(sync.inviteFamily)} className={button}>Создать приглашение</button>
             <button type="button" disabled={busy} onClick={() => void run(sync.disconnect)} className={button}>Отключить устройство</button>
@@ -112,7 +116,7 @@ export default function FamilySyncPanel({ client }: { client: FamilySyncClient }
         </div>
       )}
       {(sync.phase === 'syncing' || sync.actionPending) && <button type="button" onClick={sync.abort} className={button}>Отменить запрос</button>}
-      <div aria-live="polite" className="space-y-2 border-t border-[var(--line)] pt-3">
+      <div aria-live="polite" className="space-y-2 border-t border-[var(--card-line)] pt-4">
         <h3 className="font-medium">Очередь: {sync.pendingCount}</h3>
         {sync.pending.length === 0 ? <p className="text-sm text-[var(--muted)]">Нет изменений в очереди этой семьи. Это не подтверждение обмена, если синхронизация выключена.</p> : <ul className="divide-y divide-[var(--line)] text-sm">
           {sync.pending.slice(0, 20).map((row) => <li key={row.operationId} className="py-2">

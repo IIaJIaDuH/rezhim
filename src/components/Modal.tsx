@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { CloseIcon } from './Icons.tsx'
 
 /** Нативный <dialog>: фокус-ловушка и Esc — браузерные, не наши (docs/DESIGN.md §4). */
 export function Modal({
@@ -22,19 +23,21 @@ export function Modal({
   }, [])
 
   return createPortal(
-    <dialog ref={ref} onClose={onClose} aria-labelledby={headingId} className="w-[min(92vw,420px)]">
-      <div className="flex flex-col gap-4 p-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 id={headingId} className="text-[22px] font-medium leading-tight">
+    <dialog ref={ref} onClose={onClose} aria-labelledby={headingId}>
+      <div className="flex flex-col gap-5 overflow-y-auto px-5 pt-3 pb-6">
+        {/* Ручка шторки — только образ: закрытие кнопкой, Esc и фоном. */}
+        <span className="mx-auto h-1.5 w-10 rounded-full bg-[var(--track)] sm:hidden" aria-hidden="true" />
+        <div className="flex items-center justify-between gap-3">
+          <h2 id={headingId} className="text-[24px] font-semibold leading-tight tracking-tight">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Закрыть"
-            className="tap shrink-0 rounded-xl border border-[var(--line)] px-3 text-[16px] text-[var(--muted)]"
+            className="tap grid shrink-0 place-items-center rounded-full bg-[var(--track)] text-[var(--muted)] transition-transform active:scale-90"
           >
-            ✕
+            <CloseIcon size={20} />
           </button>
         </div>
         {children}
@@ -58,12 +61,12 @@ export function Field({
 }) {
   return (
     <div className="flex flex-col gap-1">
-      <label htmlFor={htmlFor} className="text-[14px] text-[var(--muted)]">
+      <label htmlFor={htmlFor} className="text-[14px] font-medium text-[var(--muted)]">
         {label}
       </label>
       {children}
       {hint ? (
-        <p id={`${htmlFor}-hint`} className="text-[14px] text-[var(--muted)]">
+        <p id={`${htmlFor}-hint`} className="text-[13px] leading-snug text-[var(--muted)]">
           {hint}
         </p>
       ) : null}
@@ -71,5 +74,4 @@ export function Field({
   )
 }
 
-export const inputClass =
-  'tap w-full rounded-xl border border-[var(--line)] bg-[var(--bg)] px-3 py-2 text-[16px]'
+export const inputClass = 'tap field text-[16px]'
