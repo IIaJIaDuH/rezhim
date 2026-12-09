@@ -93,7 +93,6 @@ export default function Now({ data, now, undo }: ScreenBase) {
   // Хук вызывается всегда и до ранних return: раньше он жил в условной
   // ветке и менял порядок хуков при переходе «бодрствует ↔ спит».
   const planBlocks = usePlanBlocks()
-  const openNanny = useNannyLauncher()
 
   // Весь расчёт состояния — в ядре (общий с ассистентом): экран только показывает.
   const status = useMemo(() => dayStatus(snapshot, now), [snapshot, now])
@@ -106,6 +105,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
       <div className="flex flex-col gap-5">
         <ScreenHeader title="Сейчас" kicker={greeting(now)} />
         <Empty title="Данных ещё нет" hint="Заполните «Настройки»: имя, дату родов, подъём и отбой. Тогда здесь появится состояние дня." />
+        <NannyEntry />
       </div>
     )
   }
@@ -115,6 +115,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
       <div className="flex flex-col gap-5">
         <ScreenHeader title="Сейчас" kicker={greeting(now)} />
         <Empty title="Нужен профиль" hint="Заполните «Настройки»: дату родов, подъём и отбой. Тогда здесь появится состояние дня." />
+        <NannyEntry />
       </div>
     )
   }
@@ -124,6 +125,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
       <div className="flex flex-col gap-5">
         <ScreenHeader title="Сейчас" kicker={greeting(now)} />
         <Empty title="Режим ещё не считается" hint="Дата родов ещё не наступила (она в будущем) — окна и план считать не от чего." />
+        <NannyEntry />
       </div>
     )
   }
@@ -445,16 +447,7 @@ export default function Now({ data, now, undo }: ScreenBase) {
         </div>
       </div>
 
-      <button type="button" onClick={() => openNanny()} className="tap card flex items-center gap-3 p-3 pr-4 text-left">
-        <span className="bubble t-sleep" aria-hidden="true">
-          <CameraIcon size={20} />
-        </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[16px] font-semibold">Видеоняня</span>
-          <span className="text-[13px] text-[var(--muted)]">Второй телефон — камера у кроватки, о плаче придёт уведомление</span>
-        </span>
-        <ChevronIcon size={18} className="shrink-0 text-[var(--muted)]" />
-      </button>
+      <NannyEntry />
 
       <p className="text-center text-[13px] text-[var(--muted)]">Окна и нормы — ориентир, не цель и не медицинская рекомендация.</p>
 
@@ -472,6 +465,23 @@ export default function Now({ data, now, undo }: ScreenBase) {
         />
       ) : null}
     </div>
+  )
+}
+
+/** Вход в видеоняню. Есть и на пустом экране: старому телефону-камере профиль ребёнка не нужен. */
+function NannyEntry() {
+  const openNanny = useNannyLauncher()
+  return (
+    <button type="button" onClick={() => openNanny()} className="tap card flex items-center gap-3 p-3 pr-4 text-left">
+      <span className="bubble t-sleep" aria-hidden="true">
+        <CameraIcon size={20} />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[16px] font-semibold">Видеоняня</span>
+        <span className="text-[13px] text-[var(--muted)]">Второй телефон — камера у кроватки, о плаче придёт уведомление</span>
+      </span>
+      <ChevronIcon size={18} className="shrink-0 text-[var(--muted)]" />
+    </button>
   )
 }
 

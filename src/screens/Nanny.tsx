@@ -260,7 +260,7 @@ function CameraView() {
       const r = await api.request<{ delivered: number; subscribers: number; throttled: boolean }>('/v1/nanny/alert', 'POST', { kind: 'test' })
       setTestState(
         r.throttled ? 'Подождите несколько секунд и повторите.'
-          : r.subscribers === 0 ? 'Ни один телефон семьи не включил уведомления. На телефоне родителя: Настройки → Напоминания.'
+          : r.subscribers === 0 ? 'Ни один телефон семьи не включил уведомления. На телефоне родителя: Настройки → Уведомления.'
             : `Отправлено на ${r.delivered} из ${r.subscribers} телефонов.`,
       )
     } catch (e) {
@@ -500,7 +500,7 @@ function ParentView() {
         </div>
         {notifications !== 'granted' ? (
           <p className="rounded-[16px] bg-[var(--track)] p-3 text-[13px] leading-relaxed text-[var(--muted)]">
-            Чтобы тревога о плаче приходила при закрытом приложении, включите напоминания на этом телефоне: Настройки → Напоминания.
+            Чтобы тревога о плаче приходила при закрытом приложении, включите уведомления на этом телефоне: Настройки → Уведомления.
           </p>
         ) : (
           <p className="text-[13px] text-[var(--muted)]">Можно закрыть экран: о плаче придёт уведомление.</p>

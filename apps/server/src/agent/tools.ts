@@ -65,12 +65,22 @@ function requireSnapshot(ctx: ToolContext): Snapshot {
   return snapshot;
 }
 
+/** «1 день», «3 дня», «5 дней» — ассистент читает ответ вслух, сокращения звучат плохо. */
+function plural(n: number, one: string, few: string, many: string): string {
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  const word = mod10 === 1 && mod100 !== 11 ? one : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? few : many;
+  return `${n} ${word}`;
+}
+
 function ageText(child: Child, now: number): string {
   const days = calendarAgeDays(child.birthAt, now);
-  if (days < 14) return `${days} дн.`;
-  if (days < 60) return `${Math.floor(days / 7)} нед.`;
+  if (days < 14) return plural(days, 'день', 'дня', 'дней');
+  if (days < 60) return plural(Math.floor(days / 7), 'неделя', 'недели', 'недель');
   const months = Math.floor(days / 30.44);
-  return months < 24 ? `${months} мес.` : `${Math.floor(months / 12)} г. ${months % 12} мес.`;
+  if (months < 24) return plural(months, 'месяц', 'месяца', 'месяцев');
+  const years = plural(Math.floor(months / 12), 'год', 'года', 'лет');
+  return months % 12 ? `${years} ${plural(months % 12, 'месяц', 'месяца', 'месяцев')}` : years;
 }
 
 const runningSleep = (snapshot: Snapshot): SleepRow | null =>
