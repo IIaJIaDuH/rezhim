@@ -8,6 +8,7 @@
 
 Платформы: **Android APK** и **PWA** — один код, две обёртки.
 
+- 👋 **Совсем по-простому, по шагам: [START.md](START.md)** — сервер, APK, телефоны, Muse, видеоняня, тесты
 - **Запуск, подключение и что осталось сделать: [docs/ROADMAP.md](docs/ROADMAP.md)**
 - ТЗ для агента-тестировщика: [docs/QA-AGENT.md](docs/QA-AGENT.md)
 - ТЗ: [docs/TZ.md](docs/TZ.md) · план: [docs/PLAN.md](docs/PLAN.md)

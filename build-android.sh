@@ -143,7 +143,7 @@ elif [ "${SKIP_WEB:-0}" = "1" ]; then
   fi
 else
   echo "== веб (vite build)"
-  "$ROOT/node_modules/.bin/vite build"
+  "$ROOT/node_modules/.bin/vite" build
   echo "== синхронизация в Android"
   "$ROOT/node_modules/.bin/cap" sync android
 fi
