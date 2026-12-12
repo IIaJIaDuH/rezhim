@@ -1,5 +1,7 @@
 import type { Snapshot } from '../lib/model.ts'
 
+export type TabId = 'now' | 'plan' | 'journal' | 'stats' | 'settings'
+
 /** Состояние данных, которое `useData()` отдаёт всем экранам (контракт DATA). */
 export type DataState = {
   snapshot: Snapshot | null
@@ -17,4 +19,5 @@ export type ScreenBase = {
   /** Момент «сейчас» в миллисекундах, обновляется раз в секунду. */
   now: number
   undo: { push: UndoPush }
+  onNavigate?: (tab: TabId) => void
 }

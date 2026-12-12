@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#fbf7f1" />
+    <meta name="theme-color" content="#6DB8F0" />
     <meta name="description" content="Режим сна малыша: окна бодрствования, план дня, журнал. Оффлайн, без подписки." />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -12,6 +12,54 @@
     <link rel="icon" href="/icons/icon-192.png" sizes="192x192" type="image/png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Режим — сон малыша</title>
+    <script>
+      ;(() => {
+        try {
+          var h = new Date().getHours()
+          var nat =
+            h < 5 ? 'deep-night' : h < 7 ? 'dawn' : h < 10 ? 'morning' : h < 17 ? 'day' : h < 20 ? 'sunset' : 'evening'
+          var prefsRaw = localStorage.getItem('rezhim.appearance')
+          var prefs = prefsRaw ? JSON.parse(prefsRaw) : null
+          var childTheme = localStorage.getItem('rezhim.lastChildTheme') || 'auto'
+          var mode = childTheme !== 'auto' ? childTheme : (prefs && prefs.themeMode) || 'auto'
+          var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+          var isDark =
+            mode === 'dark'
+              ? true
+              : mode === 'light'
+                ? false
+                : mode === 'system'
+                  ? sysDark
+                  : nat === 'deep-night' || nat === 'evening'
+          var phase = isDark
+            ? nat === 'evening' || nat === 'deep-night'
+              ? nat
+              : 'deep-night'
+            : nat === 'evening' || nat === 'deep-night'
+              ? 'day'
+              : nat
+          var sky = {
+            'deep-night': ['#070D1F', '#101A36', '#1E274B', '#0A1022'],
+            dawn: ['#7BA2DF', '#E9ACC9', '#FFC697', '#FFF1DF'],
+            morning: ['#7CBDEF', '#BFE2FA', '#FFE3B8', '#FFF7EB'],
+            day: ['#64B2EE', '#ADDCFC', '#E1F3FF', '#F4F9FF'],
+            sunset: ['#5E64B5', '#BA8FD2', '#FF9D7E', '#FFE5D4'],
+            evening: ['#1B2249', '#323772', '#5E5490', '#171A35'],
+          }[phase]
+          var root = document.documentElement
+          root.classList.toggle('night', isDark)
+          root.dataset.theme = isDark ? 'dark' : 'light'
+          root.dataset.phase = phase
+          root.style.backgroundColor = sky[0]
+          root.style.setProperty('--sky-top', sky[0])
+          root.style.setProperty('--sky-mid', sky[1])
+          root.style.setProperty('--sky-horizon', sky[2])
+          root.style.setProperty('--sky-bottom', sky[3])
+          var meta = document.querySelector('meta[name="theme-color"]')
+          if (meta) meta.setAttribute('content', sky[0])
+        } catch (e) {}
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

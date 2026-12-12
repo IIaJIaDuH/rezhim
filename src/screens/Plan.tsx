@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { correctedAgeDays } from '../lib/age.ts'
 import { SHORT_NAP_MIN, bandFor } from '../lib/bands.ts'
 import { bedtimeBounds, compensate, cycleMode, dayAnchors, planWarnings, type Block, type Entry, type PlanInput } from '../lib/engine.ts'
@@ -7,17 +7,33 @@ import { dayWindows } from '../lib/statistics.ts'
 import { useNotificationRuntime } from '../components/NotificationRuntime.tsx'
 import { Empty, ErrorView, Loading } from '../components/States.tsx'
 import { Field, Modal, inputClass } from '../components/Modal.tsx'
+import { DayOverview } from '../components/plan/DayOverview.tsx'
+import { AppIcon, type AppIconName } from '../components/ui/AppIcon.tsx'
+import { AppCard, HeroCard, StatusPill } from '../components/ui/Surface.tsx'
 import { clockOnAxis, durationText, errorMessage, parseHHMM, plural, toHHMM } from '../ui/format.ts'
 import type { ScreenBase } from '../ui/types.ts'
 
 const LABEL = { wake: 'бодрствование', nap: 'сон', feed: 'кормление', night: 'ночь' } as const
-const buttonClass = 'tap min-h-[48px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-[16px]'
+
+function kindIcon(kind: Block['kind']): AppIconName {
+  switch (kind) {
+    case 'wake':
+      return 'sun'
+    case 'nap':
+      return 'moon'
+    case 'night':
+      return 'stars'
+    case 'feed':
+      return 'bottle'
+  }
+}
 
 export default function Plan({ data, now }: ScreenBase) {
   const { snapshot, loading, error, refresh } = data
   const { dayPlan } = useNotificationRuntime()
   const [travelOpen, setTravelOpen] = useState(false)
   const [note, setNote] = useState<string | null>(null)
+  const currentRowRef = useRef<HTMLLIElement | null>(null)
 
   const child = snapshot?.child ?? null
   const sleeps = useMemo(() => (snapshot?.sleeps ?? []).filter((s) => s.deletedAt === null), [snapshot])
@@ -28,7 +44,7 @@ export default function Plan({ data, now }: ScreenBase) {
   if (!snapshot || !child) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium leading-tight">План</h1>
+        <h1 className="text-[26px] font-bold leading-tight tracking-tight">План</h1>
         <Empty title="Плана ещё нет" hint="Заполните «Настройки»: дата родов, подъём и отбой. План строится по ним и по записанному сну." />
       </div>
     )
@@ -39,19 +55,19 @@ export default function Plan({ data, now }: ScreenBase) {
   const bounds = bedtimeBounds(age)
 
   // Новорождённый (< 8 недель): часового расписания нет — только цикл.
-  // Возвращаемся ДО почасовой ленты и кнопок плана (U3), порядок хуков выше
-  // не меняется, поэтому правила хуков не нарушены.
   if (cycleMode(child, now)) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium leading-tight">План</h1>
+        <h1 className="text-[26px] font-bold leading-tight tracking-tight">План</h1>
         <Empty
           title="До 8 недель плана по часам нет"
           hint="Цикл «поел → пободрствовал → засыпает». Следите за окном на экране «Сейчас»; почасовой план появится после 8 недель."
         />
-        <p className="text-[14px] text-[var(--muted)]">
-          окно бодрствования по возрасту — около {durationText(band.wwMin)}–{durationText(band.wwMax)}; это ориентир, не расписание.
-        </p>
+        <AppCard>
+          <p className="text-[14px] text-[var(--muted)]">
+            окно бодрствования по возрасту — около {durationText(band.wwMin)}–{durationText(band.wwMax)}; это ориентир, не расписание.
+          </p>
+        </AppCard>
       </div>
     )
   }
@@ -59,7 +75,7 @@ export default function Plan({ data, now }: ScreenBase) {
   if (dayPlan.error) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium leading-tight">План</h1>
+        <h1 className="text-[26px] font-bold leading-tight tracking-tight">План</h1>
         <Empty title="План этих суток не построить" hint={`${dayPlan.error}. Поправьте «Настройки» или запишите сон.`} />
       </div>
     )
@@ -68,7 +84,7 @@ export default function Plan({ data, now }: ScreenBase) {
   if (resolved === null) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium leading-tight">План</h1>
+        <h1 className="text-[26px] font-bold leading-tight tracking-tight">План</h1>
         <Loading rows={3} />
       </div>
     )
@@ -86,49 +102,85 @@ export default function Plan({ data, now }: ScreenBase) {
   const anchors = dayAnchors(history, now)
   const warnings = planWarnings(input)
 
-  // Индекс короткого сна — по базовому плану: compensate() ждёт индекс среди
-  // снов именно того плана, который ему передали.
   const baseNaps = base.filter((b) => b.kind === 'nap' && b.minutes > 0)
   const shortIndex = baseNaps.findIndex((n) => n.minutes < SHORT_NAP_MIN)
 
   const nowMin = new Date(now).getHours() * 60 + new Date(now).getMinutes()
-  // «Не спал» предлагается только для ещё НЕ случившегося планового сна.
   const skippable = new Set(
     base.filter((b) => b.kind === 'nap' && b.minutes > 0 && b.start > nowMin && !anchors.blocks.some((a) => a.start === b.start)).map((b) => b.start),
   )
 
+  const anchorStarts = new Set(anchors.blocks.map((a) => a.start))
+  const dayStart = blocks[0]?.start ?? 0
+  let nowOnAxis = nowMin
+  if (nowOnAxis < dayStart) nowOnAxis += 1440
+
   const actual = actualToday(snapshot.sleeps, now)
+  const riseLabel = Number.isFinite(anchors.riseAt) ? clockOnAxis(anchors.riseAt) : toHHMM(parseHHMM(child.riseTime))
+  const bedtimeLabel = clockOnAxis(blocks.find((b) => b.kind === 'night')?.start ?? parseHHMM(child.bedtime))
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-[22px] font-medium leading-tight">План</h1>
-        <p className="min-w-0 text-[14px] text-[var(--muted)]">
-          подъём {Number.isFinite(anchors.riseAt) ? clockOnAxis(anchors.riseAt) : toHHMM(parseHHMM(child.riseTime))} · отбой{' '}
-          {clockOnAxis(blocks.find((b) => b.kind === 'night')?.start ?? parseHHMM(child.bedtime))}
-        </p>
+    <div className="flex flex-col gap-4 sm:gap-5">
+      <header className="flex flex-wrap items-start justify-between gap-2.5 px-0.5 pr-16 sm:pr-24">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-[26px] font-bold leading-tight tracking-tight text-[var(--ink)]">План</h1>
+          <p className="glass-surface inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-medium tabular-nums text-[var(--muted)]">
+            <AppIcon name="clock" className="h-3.5 w-3.5 text-[var(--accent)]" />
+            <span>
+              подъём {riseLabel} · отбой {bedtimeLabel}
+            </span>
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setTravelOpen(true)}
+          className="tap tile inline-flex items-center gap-2 rounded-2xl px-4 text-[14.5px] font-medium"
+        >
+          <AppIcon name="compass" className="h-4 w-4 text-[var(--accent)]" />
+          <span>Выезд</span>
+        </button>
       </header>
 
-      <p className="text-[14px] text-[var(--muted)]">
-        Факт суток стал якорем: {anchors.blocks.length} {plural(anchors.blocks.length, ['сон', 'сна', 'снов'])} уже в плане,
-        остаток подстроен под них. Все времена кратны 5 мин.
-      </p>
+      {/* Обзорная 24-часовая шкала суток */}
+      <HeroCard className="flex flex-col gap-3 !p-4 sm:!p-5">
+        <DayOverview blocks={blocks} anchorStarts={anchorStarts} nowMin={nowMin} />
+        <p className="text-[13px] leading-snug text-[var(--muted)]">
+          Факт суток стал якорем: {anchors.blocks.length} {plural(anchors.blocks.length, ['сон', 'сна', 'снов'])} уже в плане,
+          остаток подстроен под них. Все времена кратны 5 мин.
+        </p>
+      </HeroCard>
 
       {warnings.length > 0 ? (
-        <ul className="flex flex-col gap-1 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3 text-[14px] text-[var(--muted)]">
-          {warnings.map((warning) => (
-            <li key={warning}>{warning}</li>
-          ))}
-        </ul>
+        <AppCard className="border-[var(--color-feed)]/25 bg-[var(--tint-feed)]/60">
+          <ul className="flex flex-col gap-1.5 text-[13.5px] text-[var(--ink)]">
+            {warnings.map((warning) => (
+              <li key={warning} className="flex items-start gap-2">
+                <AppIcon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warn)]" />
+                <span>{warning}</span>
+              </li>
+            ))}
+          </ul>
+        </AppCard>
       ) : null}
 
       {choice !== null ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--line)] bg-[var(--surface)] p-3">
-          <p className="min-w-[10rem] flex-1 text-[14px]">применено: {choice.label}</p>
-          <button type="button" onClick={() => void dayPlan.reset().catch((e) => setNote(errorMessage(e)))} className={buttonClass}>
-            Вернуть план
+        <AppCard variant="accent" className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-[10rem] flex-1 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]" aria-hidden="true">
+              <AppIcon name="sparkles" className="h-4 w-4" />
+            </span>
+            <p className="text-[14px] font-medium text-[var(--ink)]">применено: {choice.label}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void dayPlan.reset().catch((e) => setNote(errorMessage(e)))}
+            className="tap tile inline-flex items-center gap-1.5 rounded-2xl px-4 text-[14.5px] font-medium"
+          >
+            <AppIcon name="rotateCcw" className="h-4 w-4 text-[var(--accent)]" />
+            <span>Вернуть план</span>
           </button>
-        </div>
+        </AppCard>
       ) : null}
 
       {shortIndex !== -1 && choice?.kind !== 'compensation' ? (
@@ -143,66 +195,114 @@ export default function Plan({ data, now }: ScreenBase) {
         />
       ) : null}
 
-      <section className="flex flex-col gap-2 border-t border-[var(--line)] pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="eyebrow">Сутки</h2>
-          <button type="button" onClick={() => setTravelOpen(true)} className={buttonClass}>
-            Выезд
-          </button>
-        </div>
-        <ol className="divide-y divide-[var(--line)]">
-          {blocks.map((b, i) => {
-            const canSkip = b.kind === 'nap' && b.minutes > 0 && skippable.has(b.start) && choice?.kind !== 'skip-nap'
-            return (
-              <li key={`${b.kind}-${b.start}-${i}`} className="grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_auto] items-baseline gap-x-3 py-2 text-[16px]">
-                <span className="tabular-nums text-[14px] text-[var(--muted)]">
-                  {b.kind === 'feed' ? clockOnAxis(b.start) : `${clockOnAxis(b.start)}–${clockOnAxis(b.start + b.minutes)}`}
-                </span>
-                <span className="min-w-0 break-words">
-                  {LABEL[b.kind]}
-                  {b.regression ? <span className="text-[14px] text-[var(--muted)]"> · окна короче</span> : null}
-                  {anchors.blocks.some((a) => a.start === b.start && a.kind === 'nap') ? (
-                    <span className="text-[14px] text-[var(--muted)]"> · факт</span>
-                  ) : null}
-                </span>
-                <span className="flex shrink-0 items-center gap-2 tabular-nums text-[14px] text-[var(--muted)]">
-                  {b.minutes > 0 ? durationText(b.minutes) : '·'}
-                  {canSkip ? (
-                    <button
-                      type="button"
-                      className="tap min-h-[48px] rounded-lg border border-[var(--line)] px-2 text-[14px] text-[var(--accent)]"
-                      onClick={() => void dayPlan.choose({ kind: 'skip-nap', at: b.start, label: `не спал в ${clockOnAxis(b.start)}` }).catch((e) => setNote(errorMessage(e)))}
-                    >
-                      не спал
-                    </button>
-                  ) : null}
-                </span>
-              </li>
-            )
-          })}
-        </ol>
-      </section>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:items-start">
+        {/* Вертикальный таймлайн суток */}
+        <AppCard variant="accent" className="flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="eyebrow">Сутки</h2>
+            <button
+              type="button"
+              onClick={() => currentRowRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+              className="tap inline-flex items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium text-[var(--accent)]"
+            >
+              <AppIcon name="clock" className="h-3.5 w-3.5" />
+              <span>К сейчас</span>
+            </button>
+          </div>
 
-      <section className="flex flex-col gap-2 border-t border-[var(--line)] pt-4">
-        <h2 className="eyebrow">Факт сегодня</h2>
-        <dl className="grid grid-cols-2 gap-2 text-[14px] sm:grid-cols-4">
-          <Stat label="сон всего" value={durationText(actual.total)} norm={`${band.totalMin}–${band.totalMax} мин`} />
-          <Stat label="сон днём" value={durationText(actual.day)} norm={`${band.dayMin}–${band.dayMax} мин`} />
-          <Stat label="ночь" value={durationText(actual.night)} norm={`${band.nightMin}–${band.nightMax} мин`} />
-          <Stat label="снов днём" value={String(actual.naps)} norm={`${band.napsMin}–${band.napsMax}`} />
-        </dl>
-        <p className="text-[14px] text-[var(--muted)]">
-          расхождение факта с планом — не ошибка. Коридор отбоя по возрасту: {clockOnAxis(bounds.earliest)}–{clockOnAxis(bounds.latest)}.
-        </p>
-      </section>
+          <ol className="flex flex-col gap-1.5">
+            {blocks.map((b, i) => {
+              const canSkip = b.kind === 'nap' && b.minutes > 0 && skippable.has(b.start) && choice?.kind !== 'skip-nap'
+              const isFact = anchorStarts.has(b.start) && (b.kind === 'nap' || b.kind === 'night')
+              const isCurrent = b.minutes > 0 && nowOnAxis >= b.start && nowOnAxis < b.start + b.minutes
+              const isPast = b.minutes > 0 ? b.start + b.minutes <= nowOnAxis : b.start < nowOnAxis
+
+              return (
+                <li
+                  key={`${b.kind}-${b.start}-${i}`}
+                  ref={isCurrent ? currentRowRef : undefined}
+                  className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1 rounded-2xl px-3 py-2 text-[15px] transition-colors sm:grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)_auto] sm:gap-y-0 ${
+                    isCurrent
+                      ? 'bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/35'
+                      : isPast
+                        ? 'opacity-70'
+                        : 'bg-[var(--surface-muted)]/65'
+                  }`}
+                >
+                  {/* children[0]: строго диапазон времени для E2E assertPlan */}
+                  <span className="col-start-1 row-start-1 min-w-0 tabular-nums text-[13px] font-medium text-[var(--muted)] sm:col-auto sm:row-auto">
+                    {b.kind === 'feed' ? clockOnAxis(b.start) : `${clockOnAxis(b.start)}–${clockOnAxis(b.start + b.minutes)}`}
+                  </span>
+
+                  {/* children[1]: иконка + точное слово LABEL[b.kind] первым до ' · ' */}
+                  <span className="col-start-1 row-start-2 flex min-w-0 items-center gap-2 font-medium text-[var(--ink)] sm:col-auto sm:row-auto">
+                    <span
+                      className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${
+                        b.kind === 'wake'
+                          ? 'bg-[var(--tint-awake)] text-[var(--color-awake)]'
+                          : b.kind === 'feed'
+                            ? 'bg-[var(--tint-feed)] text-[var(--color-feed)]'
+                            : 'bg-[var(--tint-sleep)] text-[var(--color-sleep)]'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <AppIcon name={kindIcon(b.kind)} className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 flex-1 break-words">
+                      {LABEL[b.kind]}
+                      {b.regression ? <span className="font-normal text-[13px] text-[var(--muted)]"> · окна короче</span> : null}
+                      {isFact ? <span className="font-normal text-[13px] text-[var(--color-sleep)]"> · факт</span> : null}
+                      {isCurrent ? <span className="font-normal text-[13px] text-[var(--accent)]"> · сейчас</span> : null}
+                    </span>
+                  </span>
+
+                  {/* children[2]: длительность + кнопка «не спал» */}
+                  <span className="col-start-2 row-span-2 flex shrink-0 items-center justify-end gap-2 self-center tabular-nums text-[13px] text-[var(--muted)] sm:col-auto sm:row-auto">
+                    {b.minutes > 0 ? durationText(b.minutes) : '·'}
+                    {canSkip ? (
+                      <button
+                        type="button"
+                        className="tap tile min-h-[48px] rounded-xl px-2.5 text-[13px] font-medium text-[var(--accent)]"
+                        onClick={() =>
+                          void dayPlan
+                            .choose({ kind: 'skip-nap', at: b.start, label: `не спал в ${clockOnAxis(b.start)}` })
+                            .catch((e) => setNote(errorMessage(e)))
+                        }
+                      >
+                        не спал
+                      </button>
+                    ) : null}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+        </AppCard>
+
+        {/* Факт сегодня */}
+        <AppCard className="flex flex-col gap-3">
+          <h2 className="eyebrow">Факт сегодня</h2>
+          <dl className="grid grid-cols-2 gap-2.5 text-[14px]">
+            <Stat label="сон всего" value={durationText(actual.total)} norm={`${band.totalMin}–${band.totalMax} мин`} />
+            <Stat label="сон днём" value={durationText(actual.day)} norm={`${band.dayMin}–${band.dayMax} мин`} />
+            <Stat label="ночь" value={durationText(actual.night)} norm={`${band.nightMin}–${band.nightMax} мин`} />
+            <Stat label="снов днём" value={String(actual.naps)} norm={`${band.napsMin}–${band.napsMax}`} />
+          </dl>
+          <p className="text-[13px] leading-relaxed text-[var(--muted)]">
+            расхождение факта с планом — не ошибка. Коридор отбоя по возрасту: {clockOnAxis(bounds.earliest)}–{clockOnAxis(bounds.latest)}.
+          </p>
+        </AppCard>
+      </div>
 
       {note ? (
-        <p className="text-[14px] text-[var(--muted)]" role="status" aria-live="polite">
+        <p className="glass-surface rounded-2xl px-4 py-3 text-[14px] text-[var(--ink)]" role="status" aria-live="polite">
           {note}
         </p>
       ) : null}
 
-      <p className="text-[14px] text-[var(--muted)]">План — подсказка: он пересобирается после каждого записанного сна и не считает расхождение ошибкой.</p>
+      <p className="px-1 text-center text-[13px] text-[var(--muted)]">
+        План — подсказка: он пересобирается после каждого записанного сна и не считает расхождение ошибкой.
+      </p>
 
       {travelOpen ? (
         <TravelDialog
@@ -235,33 +335,39 @@ function CompensationSection({
   onPick: (reason: 'sooner-nap' | 'earlier-bedtime', label: string) => Promise<void>
   onError: (message: string) => void
 }): React.ReactNode {
-  // Варианты считает движок по текущему базовому плану — тот же список, что
-  // увидит dayPlan при применении решения. `compensate` чистая и синхронная.
   const options = compensate(input, base, shortIndex)
   if (options.length === 0) return null
   return (
-    <section className="flex flex-col gap-2 border-t border-[var(--line)] pt-4">
-      <h2 className="eyebrow">Короткий сон — два выхода</h2>
-      <p className="text-[14px] text-[var(--muted)]">
+    <AppCard variant="accent" className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-[16px] font-semibold text-[var(--ink)]">Короткий сон — два выхода</h2>
+        <StatusPill tone="sleep">мягкая подстройка</StatusPill>
+      </div>
+      <p className="text-[13.5px] text-[var(--muted)]">
         сон {durationText(base.filter((b) => b.kind === 'nap')[shortIndex]?.minutes ?? 0)} — короче {SHORT_NAP_MIN} мин. Оба варианта пересобирают остаток дня.
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map((option) => (
-          <button key={option.reason} type="button" className={buttonClass} onClick={() => void onPick(option.reason, option.label).catch((e) => onError(errorMessage(e)))}>
+          <button
+            key={option.reason}
+            type="button"
+            className="tap tile rounded-2xl px-4 text-[15px] font-medium"
+            onClick={() => void onPick(option.reason, option.label).catch((e) => onError(errorMessage(e)))}
+          >
             {option.label}
           </button>
         ))}
       </div>
-    </section>
+    </AppCard>
   )
 }
 
 function Stat({ label, value, norm }: { label: string; value: string; norm: string }) {
   return (
-    <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3">
-      <dt className="text-[14px] text-[var(--muted)]">{label}</dt>
-      <dd className="text-[22px] font-medium tabular-nums">{value}</dd>
-      <dd className="text-[14px] text-[var(--muted)]">норма {norm}</dd>
+    <div className="rounded-2xl bg-[var(--surface-muted)] p-3">
+      <dt className="text-[12.5px] font-medium text-[var(--muted)]">{label}</dt>
+      <dd className="mt-0.5 text-[20px] font-bold tabular-nums text-[var(--ink)]">{value}</dd>
+      <dd className="mt-0.5 text-[12px] text-[var(--muted)]">норма {norm}</dd>
     </div>
   )
 }
@@ -296,7 +402,7 @@ function TravelDialog({
           <input id="travel-min" className={inputClass} inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
         </Field>
         {invalid ? <p className="text-[14px] text-[var(--warn)]">проверьте время и длительность</p> : null}
-        <button type="submit" disabled={invalid} className="tap min-h-[48px] rounded-xl primary text-[16px] disabled:opacity-60">
+        <button type="submit" disabled={invalid} className="tap rounded-2xl primary text-[16px] disabled:opacity-60">
           Пересобрать день
         </button>
       </form>
@@ -304,9 +410,6 @@ function TravelDialog({
   )
 }
 
-/** Факт локальных суток — по тем же календарным окнам, что и статистика
- *  (DATA `dayWindows`, DST-безопасно). Раньше здесь был свой `полночь +
- *  86400000`, и на переходе часового пояса план расходился со статистикой (U7). */
 function actualToday(sleeps: { startAt: string; endAt: string | null; kind: 'nap' | 'night' }[], now: number) {
   const first = dayWindows(now, 1)[0]
   const dayStart = first?.start ?? now

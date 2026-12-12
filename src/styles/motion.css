@@ -1,0 +1,189 @@
+:root {
+  --motion-instant: 90ms;
+  --motion-fast: 150ms;
+  --motion-normal: 240ms;
+  --motion-smooth: 360ms;
+  --motion-slow: 600ms;
+  --motion-atmosphere: 1200ms;
+
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-soft: cubic-bezier(0.4, 0, 1, 1);
+  --ease-gentle: cubic-bezier(0.37, 0, 0.63, 1);
+}
+
+@keyframes sun-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.045);
+    opacity: 0.92;
+  }
+}
+
+@keyframes sun-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-4px, 3px, 0);
+  }
+}
+
+@keyframes sun-rays-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes moon-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.56;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.74;
+  }
+}
+
+@keyframes moon-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes star-twinkle {
+  0%,
+  100% {
+    opacity: var(--star-min-opacity, 0.25);
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: var(--star-max-opacity, 0.85);
+    transform: scale(1.08);
+  }
+}
+
+@keyframes cloud-drift-a {
+  0%,
+  100% {
+    transform: translate3d(-12px, 0, 0);
+  }
+  50% {
+    transform: translate3d(18px, 2px, 0);
+  }
+}
+
+@keyframes cloud-drift-b {
+  0%,
+  100% {
+    transform: translate3d(16px, 0, 0);
+  }
+  50% {
+    transform: translate3d(-18px, -2px, 0);
+  }
+}
+
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.screen-transition {
+  animation: screen-enter var(--motion-normal) var(--ease-out-soft) both;
+}
+
+.sun-glow-anim {
+  animation: sun-breathe 10s var(--ease-gentle) infinite;
+  will-change: transform, opacity;
+}
+
+.sun-drift-anim {
+  animation: sun-drift 84s var(--ease-gentle) infinite;
+  will-change: transform;
+}
+
+.sun-rays-anim {
+  animation: sun-rays-spin 110s linear infinite;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.moon-glow-anim {
+  animation: moon-breathe 14s var(--ease-gentle) infinite;
+  will-change: transform, opacity;
+}
+
+.moon-float-anim {
+  animation: moon-float 68s var(--ease-gentle) infinite;
+  will-change: transform;
+}
+
+.star-twinkle {
+  animation: star-twinkle var(--star-duration, 6s) var(--ease-gentle) var(--star-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+.cloud-drift-a {
+  animation: cloud-drift-a 120s var(--ease-gentle) infinite;
+  will-change: transform;
+}
+
+.cloud-drift-b {
+  animation: cloud-drift-b 165s var(--ease-gentle) infinite;
+  will-change: transform;
+}
+
+html[data-paused="true"] .atmosphere-animated {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atmosphere-animated,
+  .screen-transition {
+    animation: none !important;
+  }
+
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+html[data-motion="reduced"] .atmosphere-animated {
+  animation: none !important;
+}
+
+html[data-motion="reduced"] .screen-transition {
+  animation: none !important;
+}

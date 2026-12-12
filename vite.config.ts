@@ -45,7 +45,7 @@ export default defineConfig({
         // в самолётном режиме.
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/v1\//],
-        globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,ico,webmanifest,woff2}'],
         cleanupOutdatedCaches: true,
         // Push-слушатели — отдельный файл в public/, импортируется готовым SW.
         importScripts: ['/push-worker.js'],

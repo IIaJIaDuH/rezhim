@@ -2,8 +2,10 @@ import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useFamilySync } from '../hooks/useFamilySync.ts'
 import { SyncError, type FamilySyncClient, type SyncDraft } from '../lib/sync/index.ts'
 
-const control = 'min-h-12 w-full rounded-lg border border-[var(--line)] bg-[var(--surface)] px-3 py-2 disabled:opacity-50'
-const button = 'min-h-12 rounded-lg border border-[var(--line)] px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50'
+const control =
+  'tap min-h-12 w-full rounded-[14px] border border-[var(--line)] bg-[var(--surface-muted)] px-3.5 py-2.5 text-[16px] transition-colors focus:border-[var(--accent)] disabled:opacity-50'
+const button = 'tap tile min-h-12 rounded-2xl px-4 py-2 text-[15px] font-medium disabled:cursor-not-allowed disabled:opacity-50'
+const primaryButton = 'tap primary min-h-12 rounded-2xl px-4 py-2 text-[15px] disabled:cursor-not-allowed disabled:opacity-50'
 const labels = { child: 'Настройки ребёнка', sleep: 'Сон', feed: 'Кормление', diaper: 'Подгузник' }
 const date = (at: number | string) => new Intl.DateTimeFormat('ru-RU', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(at))
 
@@ -54,15 +56,15 @@ export default function FamilySyncPanel({ client }: { client: FamilySyncClient }
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-4 text-[var(--ink)]">
       <header>
-        <h2 id={`${id}-title`} className="text-[22px] font-medium leading-tight">Семья и синхронизация</h2>
-        <p className="mt-2 text-sm text-[var(--muted)]">Без подключения всё работает на этом устройстве. Отправка записей на сервер начнётся только после вашего действия.</p>
+        <h2 id={`${id}-title`} className="text-[18px] font-semibold leading-tight">Семья и синхронизация</h2>
+        <p className="mt-1.5 text-[13.5px] leading-relaxed text-[var(--muted)]">Без подключения всё работает на этом устройстве. Отправка записей на сервер начнётся только после вашего действия.</p>
       </header>
-      <div aria-live="polite" aria-atomic="true">
-        <p>{phaseText}</p>
-        {sync.lastSync !== null && <p className="mt-1 text-sm text-[var(--muted)]">Последний успешный обмен: {date(sync.lastSync)}</p>}
-        {sync.nextRetryAt !== null && sync.error && <p className="mt-1 text-sm">Следующая попытка не раньше {date(sync.nextRetryAt)}.</p>}
+      <div aria-live="polite" aria-atomic="true" className="rounded-2xl bg-[var(--surface-muted)] px-3.5 py-2.5 text-[14px]">
+        <p className="font-medium text-[var(--ink)]">{phaseText}</p>
+        {sync.lastSync !== null && <p className="mt-1 text-[13px] text-[var(--muted)]">Последний успешный обмен: {date(sync.lastSync)}</p>}
+        {sync.nextRetryAt !== null && sync.error && <p className="mt-1 text-[13px]">Следующая попытка не раньше {date(sync.nextRetryAt)}.</p>}
       </div>
-      {(localError || sync.error) && <p role="alert" className="text-sm">{localError ?? sync.error}</p>}
+      {(localError || sync.error) && <p role="alert" className="rounded-2xl bg-[var(--tint-feed)] px-3.5 py-2.5 text-[14px] text-[var(--warn)]">{localError ?? sync.error}</p>}
       {!sync.connected && (
         <form onSubmit={submit} className="space-y-4">
           <div>
@@ -89,7 +91,7 @@ export default function FamilySyncPanel({ client }: { client: FamilySyncClient }
             <input id={`${id}-invite`} type="password" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} value={inviteCode} onChange={(event) => setInviteCode(event.target.value.replace(/\D/g, ''))} autoComplete="off" className={control} required disabled={disabled} aria-describedby={`${id}-secret-help`} />
           </div>}
           <p id={`${id}-secret-help`} className="text-sm text-[var(--muted)]">Код и токен настройки не сохраняются. После попытки подключения поле очищается.</p>
-          <button type="submit" disabled={disabled} className={`${button} primary w-full`}>{sync.actionPending ? 'Подключаем…' : mode === 'create' ? 'Создать семью и включить обмен' : 'Присоединиться и включить обмен'}</button>
+          <button type="submit" disabled={disabled} className={`${primaryButton} w-full`}>{sync.actionPending ? 'Подключаем…' : mode === 'create' ? 'Создать семью и включить обмен' : 'Присоединиться и включить обмен'}</button>
         </form>
       )}
       {sync.connected && (
@@ -100,7 +102,7 @@ export default function FamilySyncPanel({ client }: { client: FamilySyncClient }
             {sync.members.length ? sync.members.map((member) => <li key={member.id}>{member.name}{member.id === sync.member?.id ? ' — это устройство' : ' — второй родитель'}</li>) : <li>Список участников ещё не получен.</li>}
           </ul>
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={disabled} onClick={() => void run(sync.sync)} className={`${button} primary`}>Синхронизировать сейчас</button>
+            <button type="button" disabled={disabled} onClick={() => void run(sync.sync)} className={primaryButton}>Синхронизировать сейчас</button>
             <button type="button" disabled={disabled} onClick={() => void run(sync.connect)} className={button}>Проверить доступ</button>
             <button type="button" disabled={disabled || sync.members.length >= 2} onClick={() => void run(sync.inviteFamily)} className={button}>Создать приглашение</button>
             <button type="button" disabled={busy} onClick={() => void run(sync.disconnect)} className={button}>Отключить устройство</button>

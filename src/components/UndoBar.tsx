@@ -68,23 +68,25 @@ export function UndoBar({ ticket, onDone }: { ticket: UndoTicket | null; onDone:
   }
 
   return (
-    <div className="border-t border-[var(--line)] bg-[var(--surface)] px-4 py-2" role="status" aria-live="polite">
-      <div className="mx-auto flex w-full max-w-[420px] items-center gap-3 md:max-w-[680px] lg:max-w-[960px]">
-        <p className="flex-1 text-[14px] text-[var(--muted)]">{ticket.label}</p>
-        <button
-          type="button"
-          onClick={() => void undo()}
-          disabled={busy}
-          className="tap shrink-0 rounded-xl border border-[var(--line)] px-4 text-[16px] text-[var(--accent)] disabled:opacity-60"
-        >
-          {busy ? 'возвращаем…' : ticket.action}
-        </button>
+    <div className="relative z-20 px-4 pb-2" role="status" aria-live="polite">
+      <div className="glass-surface mx-auto w-full max-w-[420px] rounded-2xl px-4 py-2 md:max-w-[680px] lg:max-w-[960px]">
+        <div className="flex items-center gap-3">
+          <p className="flex-1 text-[14px] font-medium text-[var(--ink)]">{ticket.label}</p>
+          <button
+            type="button"
+            onClick={() => void undo()}
+            disabled={busy}
+            className="tap shrink-0 rounded-xl bg-[var(--accent-soft)] px-4 text-[15px] font-semibold text-[var(--accent)] disabled:opacity-60"
+          >
+            {busy ? 'возвращаем…' : ticket.action}
+          </button>
+        </div>
+        {failure ? (
+          <p role="alert" className="pt-1 text-[14px] text-[var(--warn)]">
+            {failure}
+          </p>
+        ) : null}
       </div>
-      {failure ? (
-        <p role="alert" className="mx-auto w-full max-w-[420px] pt-1 text-[14px] text-[var(--warn)] md:max-w-[680px] lg:max-w-[960px]">
-          {failure}
-        </p>
-      ) : null}
     </div>
   )
 }

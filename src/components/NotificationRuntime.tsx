@@ -204,8 +204,8 @@ export function useNotificationRuntime(): NotificationRuntimeValue {
 
 /* ------------------------------------------------------------ контролы */
 
-const buttonClass = 'tap min-h-[48px] rounded-xl border border-[var(--line)] bg-[var(--surface)] px-4 text-[16px] disabled:opacity-60'
-const primaryClass = 'tap min-h-[48px] rounded-xl primary text-[16px] disabled:opacity-60'
+const buttonClass = 'tap tile min-h-[48px] rounded-2xl px-4 text-[15px] font-medium disabled:opacity-60'
+const primaryClass = 'tap min-h-[48px] rounded-2xl primary px-4 text-[15px] disabled:opacity-60'
 
 /** Блок «Уведомления» для экрана «Настройки». Ничего не спрашивает сам:
  *  каждая кнопка — явное действие родителя. Честно показывает: платформа,
@@ -216,13 +216,13 @@ export function NotificationControls(): ReactNode {
   const isNative = status !== null && status.permission !== 'unsupported'
 
   return (
-    <section className="flex flex-col gap-3" aria-labelledby="notif-heading">
+    <section className="flex flex-col gap-3 border-t border-[var(--line)] pt-3" aria-labelledby="notif-heading">
       <h2 id="notif-heading" className="eyebrow">
-        Уведомления
+        Уведомления и будильники
       </h2>
 
       {native.conflict ? (
-        <p role="alert" className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 text-[14px] text-[var(--warn)]">
+        <p role="alert" className="rounded-2xl bg-[var(--tint-feed)] p-3 text-[14px] text-[var(--warn)]">
           два незакрытых сна — будильники молчат, пока не закроете лишний в журнале
         </p>
       ) : null}

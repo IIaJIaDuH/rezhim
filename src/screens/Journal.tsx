@@ -1,8 +1,12 @@
 import { useMemo, useState } from 'react'
 import type { DiaperRow, EntryType, FeedRow, SleepRow } from '../lib/model.ts'
 import { deleteEntry, restoreEntry, saveDiaper, saveFeed, saveSleep } from '../lib/repository.ts'
+import { triggerHaptic } from '../lib/appearance/haptics.ts'
+import { useAtmosphere } from '../hooks/useAtmosphere.ts'
 import { Empty, ErrorView, Loading } from '../components/States.tsx'
 import { Field, Modal, inputClass } from '../components/Modal.tsx'
+import { AppIcon, type AppIconName } from '../components/ui/AppIcon.tsx'
+import { AppCard } from '../components/ui/Surface.tsx'
 import {
   DIAPER_KIND_LABEL,
   FEED_KIND_LABEL,
@@ -23,11 +27,11 @@ type Row =
   | { type: 'diaper'; at: number; entry: DiaperRow }
 
 const FILTERS = [
-  { id: 'all', label: 'все' },
-  { id: 'sleep', label: 'сон' },
-  { id: 'feed', label: 'кормление' },
-  { id: 'diaper', label: 'подгузник' },
-] as const
+  { id: 'all', label: 'все', icon: 'journal' },
+  { id: 'sleep', label: 'сон', icon: 'moon' },
+  { id: 'feed', label: 'кормление', icon: 'bottle' },
+  { id: 'diaper', label: 'подгузник', icon: 'diaper' },
+] as const satisfies ReadonlyArray<{ id: string; label: string; icon: AppIconName }>
 
 type FilterId = (typeof FILTERS)[number]['id']
 
@@ -50,8 +54,25 @@ function summary(row: Row): string {
   return DIAPER_KIND_LABEL[row.entry.kind]
 }
 
+function rowIcon(row: Row): AppIconName {
+  if (row.type === 'sleep') return row.entry.kind === 'night' ? 'stars' : 'moon'
+  if (row.type === 'feed') {
+    if (row.entry.kind === 'solid') return 'bowl'
+    if (row.entry.kind === 'breast_l' || row.entry.kind === 'breast_r') return 'breast'
+    return 'bottle'
+  }
+  return 'diaper'
+}
+
+function rowBadgeClass(type: Row['type']): string {
+  if (type === 'sleep') return 'bg-[var(--tint-sleep)] text-[var(--color-sleep)]'
+  if (type === 'feed') return 'bg-[var(--tint-feed)] text-[var(--color-feed)]'
+  return 'bg-[var(--tint-diaper)] text-[var(--color-diaper)]'
+}
+
 export default function Journal({ data, now, undo }: ScreenBase) {
   const { snapshot, loading, error, refresh } = data
+  const { preferences } = useAtmosphere()
   const [filter, setFilter] = useState<FilterId>('all')
   const [editing, setEditing] = useState<Row | null>(null)
   const [note, setNote] = useState<string | null>(null)
@@ -85,7 +106,7 @@ export default function Journal({ data, now, undo }: ScreenBase) {
   if (!snapshot) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-[22px] font-medium leading-tight">Журнал</h1>
+        <h1 className="text-[26px] font-bold leading-tight tracking-tight">Журнал</h1>
         <Empty title="Записей ещё нет" hint="Первый сон записывается кнопкой внизу «Сейчас», там же кормление и подгузник." />
       </div>
     )
@@ -95,21 +116,22 @@ export default function Journal({ data, now, undo }: ScreenBase) {
     setNote(null)
     try {
       await deleteEntry(row.type, row.entry.id)
+      triggerHaptic('medium', preferences.haptics)
       setEditing(null)
       undo.push('запись удалена', 'Вернуть', () => restoreEntry(row.type, row.entry.id))
     } catch (e) {
-      // Ошибка удаления остаётся в открытом диалоге, а не в инертном фоне.
+      triggerHaptic('warn', preferences.haptics)
       setSaveError(errorMessage(e))
     }
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-[22px] font-medium leading-tight">Журнал</h1>
-        <p className="text-[14px] text-[var(--muted)]">
+    <div className="flex flex-col gap-4 sm:gap-5">
+      <header className="flex flex-wrap items-center justify-between gap-2.5 px-0.5 pr-16 sm:pr-24">
+        <h1 className="text-[26px] font-bold leading-tight tracking-tight text-[var(--ink)]">Журнал</h1>
+        <span className="glass-surface rounded-full px-3 py-1 text-[12.5px] font-medium tabular-nums text-[var(--muted)]">
           {rows.length} {plural(rows.length, ['запись', 'записи', 'записей'])}
-        </p>
+        </span>
       </header>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="Фильтр записей">
@@ -119,9 +141,10 @@ export default function Journal({ data, now, undo }: ScreenBase) {
             type="button"
             onClick={() => setFilter(f.id)}
             aria-pressed={filter === f.id}
-            className="tap rounded-xl border border-[var(--line)] px-4 text-[14px] text-[var(--muted)] aria-pressed:border-[var(--accent)] aria-pressed:text-[var(--ink)]"
+            className="tap tile inline-flex items-center gap-1.5 rounded-2xl px-3.5 text-[14px] font-medium text-[var(--muted)] aria-pressed:font-semibold aria-pressed:text-[var(--ink)]"
           >
-            {f.label}
+            <AppIcon name={f.icon} className="h-3.5 w-3.5 shrink-0" />
+            <span>{f.label}</span>
           </button>
         ))}
       </div>
@@ -129,39 +152,63 @@ export default function Journal({ data, now, undo }: ScreenBase) {
       {rows.length === 0 ? (
         <Empty title="Под фильтр ничего не попало" hint="Смените фильтр или запишите новую запись на экране «Сейчас»." />
       ) : (
-        groups.map(([day, list]) => (
-          <section key={day} className="flex flex-col gap-1">
-            <h2 className="eyebrow">
-              {dayLabel(day, now)} · {list.length} {plural(list.length, ['запись', 'записи', 'записей'])}
-            </h2>
-            <ul className="divide-y divide-[var(--line)]">
-              {list.map((row) => (
-                <li key={`${row.type}-${row.entry.id}`}>
-                  <button
-                    type="button"
-                    onClick={() => setEditing(row)}
-                    className="tap flex w-full items-baseline gap-3 py-2 text-left text-[16px]"
-                  >
-                    <span className="w-[4.5rem] shrink-0 tabular-nums text-[14px] text-[var(--muted)]">
-                      {hhmm(row.type === 'sleep' ? row.entry.startAt : row.entry.at)}
-                    </span>
-                    <span className="flex-1">{summary(row)}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
+        <div className="flex flex-col gap-4">
+          {groups.map(([day, list]) => (
+            <AppCard key={day} className="flex flex-col gap-2 !p-4">
+              <div className="flex items-center justify-between gap-2 px-1">
+                <h2 className="eyebrow capitalize">{dayLabel(day, now)}</h2>
+                <span className="text-[12px] tabular-nums text-[var(--muted)]">
+                  {list.length} {plural(list.length, ['запись', 'записи', 'записей'])}
+                </span>
+              </div>
+
+              <ul className="divide-y divide-[var(--line)]">
+                {list.map((row) => {
+                  const startClock = hhmm(row.type === 'sleep' ? row.entry.startAt : row.entry.at)
+                  const endClock = row.type === 'sleep' && row.entry.endAt ? hhmm(row.entry.endAt) : null
+                  return (
+                    <li key={`${row.type}-${row.entry.id}`}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSaveError(null)
+                          setEditing(row)
+                        }}
+                        className="tap flex w-full items-center gap-3 rounded-xl px-1 py-2.5 text-left text-[15px] transition-colors hover:bg-[var(--surface-muted)]/60"
+                      >
+                        <span
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${rowBadgeClass(row.type)}`}
+                          aria-hidden="true"
+                        >
+                          <AppIcon name={rowIcon(row)} className="h-4 w-4" />
+                        </span>
+
+                        <span className="w-[4.25rem] shrink-0 tabular-nums text-[13.5px] font-semibold text-[var(--muted)]">
+                          <span>{startClock}</span>
+                          {endClock ? <span className="block text-[11.5px] font-normal">→ {endClock}</span> : null}
+                        </span>
+
+                        <span className="min-w-0 flex-1 break-words font-medium text-[var(--ink)]">{summary(row)}</span>
+
+                        <AppIcon name="chevronRight" className="h-4 w-4 shrink-0 text-[var(--muted)] opacity-65" />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </AppCard>
+          ))}
+        </div>
       )}
 
       {note ? (
-        <p className="text-[14px] text-[var(--warn)]" role="status" aria-live="polite">
+        <p className="glass-surface rounded-2xl px-4 py-3 text-[14px] text-[var(--warn)]" role="status" aria-live="polite">
           {note}
         </p>
       ) : null}
 
-      <p className="text-[14px] text-[var(--muted)]">
-        Правка — тап по строке. Удаление мягкое: запись видно в базе, вернуть можно 10 секунд.
+      <p className="px-1 text-center text-[13px] text-[var(--muted)]">
+        Правка — тап по строке. Удаление мягкое: вернуть можно 10 секунд.
       </p>
 
       {editing ? (
@@ -197,9 +244,10 @@ export default function Journal({ data, now, undo }: ScreenBase) {
                   kind: changes.kind === undefined ? editing.entry.kind : (changes.kind as DiaperRow['kind']),
                 })
               }
-              // Успех закрывает диалог; ошибку оставляем внутри (см. catch).
+              triggerHaptic('light', preferences.haptics)
               setEditing(null)
             } catch (e) {
+              triggerHaptic('warn', preferences.haptics)
               setSaveError(errorMessage(e))
               throw e
             }
@@ -295,7 +343,6 @@ function EditDialog({
                 }
               : {}),
           })
-            // ошибку уже показал родитель: гасим, иначе всплывает unhandled rejection
             .catch(() => undefined)
             .finally(() => setSaving(false))
         }}
@@ -335,12 +382,12 @@ function EditDialog({
         ) : null}
 
         {saveError ? (
-          <p className="text-[14px] text-[var(--warn)]" role="alert">
+          <p className="rounded-xl bg-[var(--tint-feed)] px-3 py-2 text-[14px] text-[var(--warn)]" role="alert">
             {saveError}
           </p>
         ) : null}
         {localError ? (
-          <p className="text-[14px] text-[var(--warn)]" role="alert">
+          <p className="rounded-xl bg-[var(--tint-feed)] px-3 py-2 text-[14px] text-[var(--warn)]" role="alert">
             {localError}
           </p>
         ) : null}
@@ -349,14 +396,14 @@ function EditDialog({
           <button
             type="submit"
             disabled={saving}
-            className="tap flex-1 rounded-xl primary text-[16px] disabled:opacity-60"
+            className="tap flex-1 rounded-2xl primary text-[16px] disabled:opacity-60"
           >
             {saving ? 'сохраняем…' : 'Сохранить'}
           </button>
           <button
             type="button"
             onClick={onRemove}
-            className="tap rounded-xl border border-[var(--line)] px-4 text-[16px] text-[var(--muted)]"
+            className="tap tile rounded-2xl px-4 text-[15px] font-medium text-[var(--color-danger)]"
           >
             Удалить
           </button>

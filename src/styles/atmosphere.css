@@ -1,0 +1,113 @@
+.atmosphere-root {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  z-index: 0;
+  contain: strict;
+}
+
+.atmosphere-sky {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    var(--sky-top) 0%,
+    var(--sky-mid) 34%,
+    var(--sky-horizon) 70%,
+    var(--sky-bottom) 100%
+  );
+  transition: background var(--motion-slow) var(--ease-gentle);
+}
+
+.atmosphere-horizon-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    120% 60% at 50% 24%,
+    rgb(var(--glow) / 28%) 0%,
+    rgb(var(--glow) / 8%) 48%,
+    transparent 78%
+  );
+}
+
+.atmosphere-veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    var(--veil-top) 0%,
+    transparent 24%,
+    transparent 74%,
+    var(--veil-bottom) 100%
+  );
+}
+
+.glass-surface {
+  background: var(--surface-strong);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+.hero-surface {
+  background: var(--surface-strong);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-hero);
+}
+
+.tabbar-glass {
+  border-top: 1px solid var(--line);
+  background: var(--tabbar-bg);
+}
+
+@supports (backdrop-filter: blur(14px)) {
+  .glass-surface {
+    background: var(--surface-card);
+    backdrop-filter: blur(14px) saturate(135%);
+  }
+
+  .hero-surface {
+    background: var(--surface-hero);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+
+  .tabbar-glass {
+    backdrop-filter: blur(16px) saturate(145%);
+  }
+}
+
+html[data-minimal-night="true"].night .glass-surface,
+html[data-minimal-night="true"].night .hero-surface {
+  backdrop-filter: none;
+}
+
+/* Native <dialog> styled as an airy mobile bottom sheet and centered desktop card */
+dialog.living-dialog {
+  margin: auto auto 0;
+  width: 100%;
+  max-width: min(100vw, 440px);
+  border: 1px solid var(--border-subtle);
+  border-bottom-width: 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--surface-modal);
+  color: var(--ink);
+  box-shadow: var(--shadow-hero);
+  padding: 0 0 env(safe-area-inset-bottom);
+  overflow-x: hidden;
+  overflow-y: auto;
+  max-height: 92dvh;
+}
+
+dialog.living-dialog[open] {
+  animation: sheet-up var(--motion-smooth) var(--ease-out-soft);
+}
+
+@media (min-width: 640px) {
+  dialog.living-dialog {
+    margin: auto;
+    max-width: min(92vw, 430px);
+    border-bottom-width: 1px;
+    border-radius: 24px;
+    padding: 0;
+  }
+}
