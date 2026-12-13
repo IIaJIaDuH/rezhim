@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
   <defs>
     <linearGradient id="tail" gradientUnits="userSpaceOnUse" x1="65" y1="34" x2="38" y2="83">
-      <stop stop-color="#FFE196"/>
+      <stop offset="0" stop-color="#FFE196"/>
       <stop offset=".63" stop-color="#FFAD58"/>
       <stop offset="1" stop-color="#E67546"/>
     </linearGradient>
     <linearGradient id="head" gradientUnits="userSpaceOnUse" x1="41" y1="33" x2="52" y2="62">
-      <stop stop-color="#FFF2B6"/>
+      <stop offset="0" stop-color="#FFF2B6"/>
       <stop offset="1" stop-color="#FFB861"/>
     </linearGradient>
     <linearGradient id="tip" gradientUnits="userSpaceOnUse" x1="45" y1="60" x2="61" y2="81">
-      <stop stop-color="#FFF7D4"/>
+      <stop offset="0" stop-color="#FFF7D4"/>
       <stop offset="1" stop-color="#B7E2DF"/>
     </linearGradient>
   </defs>
