@@ -130,10 +130,40 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  android-smoke:
+    needs: android-debug
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v7
+        with:
+          name: rezhim-debug-apk
+          path: android-artifact
+      - name: Grant the ephemeral runner group access to KVM
+        run: |
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          test -w /dev/kvm
+      - name: Install the exact test APK and exercise the Capacitor WebView
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          disable-linux-hw-accel: false
+          emulator-boot-timeout: 360
+          script: node e2e/android-smoke.mjs
+
   github-beta:
     # An explicit marker on the merge commit opts in. PRs never publish anything.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish-beta]')
-    needs: [verify, browser, android-debug]
+    needs: [verify, browser, android-debug, android-smoke]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -155,10 +185,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="$(jq -er '.version | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))' package.json)"
+          tag="v$version-beta"
+          git ls-remote --exit-code origin "refs/tags/$tag" > "$RUNNER_TEMP/rezhim-tag.txt" && status=0 || status=$?
+          if [[ "$status" != 2 ]]; then
+            echo "Refusing to publish: tag already exists or remote is unavailable." >&2
+            exit 1
+          fi
           (cd release && sha256sum -c SHA256SUMS)
           mv android-artifact/app-debug.apk "release/rezhim-$version-test.apk"
           (cd release && sha256sum "rezhim-$version-test.apk" >> SHA256SUMS)
-          gh release create "v$version-beta" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --prerelease --latest=false --title "Режим v$version · семейная бета" \
             --notes-file docs/GITHUB-BETA.md release/rezhim-web-server-*.tar.gz \
             "release/rezhim-$version-test.apk" release/SHA256SUMS

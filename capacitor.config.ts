@@ -6,6 +6,8 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   android: {
     allowMixedContent: false,
+    // Native bridge logs otherwise contain exported journal text in debug builds.
+    loggingBehavior: 'none',
   },
   plugins: {
     // Значения читает нативный код @capacitor/local-notifications.
