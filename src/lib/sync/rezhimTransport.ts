@@ -1,14 +1,18 @@
 import { isIsoDateTime, isUuid, isValidTimeZone } from '../model.ts'
 import { pickData, validateRemoteSnapshot } from './domain.ts'
 import { JsonHttp, type HttpCall, type HttpOptions } from './transport.ts'
-import { SyncError } from './security.ts'
+import { isHostedOrigin, SyncError } from './security.ts'
 import { assertAuth, assertInvite, assertMembers, assertOperation, assertPull, cursor, object, text } from './validation.ts'
 import type { AuthInput, AuthResult, Invite, PullResult, PushResult, RemoteChange, SyncConflict, SyncEntity, SyncMember, SyncOperation, SyncTransport, TransportContext } from './types.ts'
 
 /** nginx /api/* -> /v1/*; прямой origin -> буквальные /v1/*; явная /v1 база без дублирования. */
 export function apiPath(baseUrl: string, path: string): string {
   if (!path.startsWith('/v1/')) throw new SyncError('invalid')
-  const basePath = new URL(baseUrl).pathname.replace(/\/+$/, '')
+  const url = new URL(baseUrl)
+  const basePath = url.pathname.replace(/\/+$/, '')
+  // Старые сессии хранят origin без /api. Меняем только путь запроса, не ключ
+  // привязки, курсор или очередь. Явные порты и произвольные серверы не трогаем.
+  if (!basePath && !url.port && isHostedOrigin(url)) return '/api' + path.slice(3)
   return /\/(api|v1)$/.test(basePath) ? path.slice(3) : path
 }
 function record(value: unknown): Record<string, unknown> { if (!object(value)) throw new SyncError('invalid'); return value }

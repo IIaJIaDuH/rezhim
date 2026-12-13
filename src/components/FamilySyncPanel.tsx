@@ -69,8 +69,8 @@ export default function FamilySyncPanel({ client }: { client: FamilySyncClient }
         <form onSubmit={submit} className="space-y-4">
           <div>
             <label htmlFor={`${id}-url`} className="mb-1 block text-sm">Адрес API</label>
-            <input id={`${id}-url`} type="url" value={value.baseUrl} onChange={(event) => updateDraft({ ...value, baseUrl: event.target.value })} onBlur={() => void run(() => sync.saveDraft(value))} className={control} placeholder="https://glazkam.ru" autoComplete="off" spellCheck={false} required disabled={busy} aria-describedby={`${id}-url-help`} />
-            <p id={`${id}-url-help`} className="mt-1 text-sm text-[var(--muted)]">HTTPS без логина и пароля. Адрес с портом завершите /. На glazkam.ru адрес заполняется автоматически.</p>
+            <input id={`${id}-url`} type="url" value={value.baseUrl} onChange={(event) => updateDraft({ ...value, baseUrl: event.target.value })} onBlur={() => void run(() => sync.saveDraft(value))} className={control} placeholder="https://glazkam.ru/api" autoComplete="off" spellCheck={false} required disabled={busy} aria-describedby={`${id}-url-help`} />
+            <p id={`${id}-url-help`} className="mt-1 text-sm text-[var(--muted)]">HTTPS без логина и пароля. Адрес с портом завершите /. Для сервера за nginx укажите путь /api. В размещённой версии адрес заполняется автоматически.</p>
           </div>
           <div>
             <label htmlFor={`${id}-name`} className="mb-1 block text-sm">Ваше имя для второго родителя</label>

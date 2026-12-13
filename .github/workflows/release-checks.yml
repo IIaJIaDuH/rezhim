@@ -44,6 +44,22 @@ jobs:
           bash deploy/smoke-release.sh artifacts/rezhim-web-server-*.tar.gz
           cd artifacts
           sha256sum rezhim-web-server-*.tar.gz > SHA256SUMS
+      - name: Test the archive through local HTTPS, nginx and two Chromium profiles
+        run: |
+          python3 -m venv "$RUNNER_TEMP/staging"
+          source "$RUNNER_TEMP/staging/bin/activate"
+          python -m pip install --disable-pip-version-check playwright==1.57.0
+          python -m playwright install --with-deps --only-shell chromium
+          sudo apt-get update -qq
+          mkdir -p "$RUNNER_TEMP/stage-nginx"
+          (
+            cd "$RUNNER_TEMP/stage-nginx"
+            apt-get download nginx nginx-common
+            for pkg in ./*.deb; do dpkg-deb -x "$pkg" .; done
+          )
+          export NGINX_BIN="$RUNNER_TEMP/stage-nginx/usr/sbin/nginx"
+          export NGINX_MIME_TYPES="$RUNNER_TEMP/stage-nginx/etc/nginx/mime.types"
+          python -u e2e/staging.py artifacts/rezhim-web-server-*.tar.gz
       - uses: actions/upload-artifact@v6
         with:
           name: rezhim-deploy-bundle
@@ -104,10 +120,11 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
           pnpm exec cap sync android
-      - name: Build debug APK for device acceptance
+      - name: Build debug APK and compile the unsigned release
         run: |
           cd android
-          bash gradlew :app:assembleDebug --no-daemon
+          bash gradlew :app:assembleDebug :app:assembleRelease --no-daemon
+          test -s app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Verify debug signature, manifest and embedded PWA
         shell: bash
         run: |
@@ -121,6 +138,9 @@ jobs:
           "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/rezhim-manifest.txt"
           grep -F 'ru.zoz.rezhim.debug.fileprovider' "$RUNNER_TEMP/rezhim-manifest.txt"
           grep -F 'ru.zoz.rezhim.debug.localnotifications.fileprovider' "$RUNNER_TEMP/rezhim-manifest.txt"
+          apkanalyzer manifest print "$apk" > "$RUNNER_TEMP/rezhim-merged.xml"
+          python3 scripts/verify-android-manifest.py "$RUNNER_TEMP/rezhim-merged.xml"
+          unzip -p "$apk" assets/capacitor.config.json | jq -e '.android.loggingBehavior == "none"'
           unzip -p "$apk" assets/public/index.html | cmp - dist/index.html
           sha256sum "$apk"
       - uses: actions/upload-artifact@v6

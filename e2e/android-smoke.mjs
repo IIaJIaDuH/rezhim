@@ -100,3 +100,45 @@ await withWebView(async ({ evaluate, tab, button }) => {
   assert.equal(await evaluate('document.querySelector("#child-name").value'), 'QA Fixture')
   console.log('PASS profile and active sleep persisted across force-stop + relaunch')
 })
+
+// Android 15 AOSP DocumentsUI. Restrict taps to its enabled Save control for our
+// synthetic filename. Don't grant storage access or pre-populate the destination.
+async function saveControl() {
+  const file = '/data/local/tmp/rezhim-saf.xml'
+  shell('uiautomator', 'dump', file)
+  const nodes = adb('exec-out', 'cat', file).match(/<node\b[^>]*>/g) ?? []
+  const picker = nodes.filter(node => /package="com[.]android[.]documentsui"/.test(node))
+  if (!picker.some(node => node.includes('resource-id="android:id/title"') && /text="rezhim-\d{4}-\d{2}-\d{2}/.test(node))) return false
+  const save = picker.find(node => node.includes('resource-id="android:id/button1"') && node.includes('enabled="true"'))
+  const rect = save?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)?.slice(1).map(Number)
+  if (!rect || rect[0] >= rect[2] || rect[1] >= rect[3]) return false
+  return [Math.floor((rect[0] + rect[2]) / 2), Math.floor((rect[1] + rect[3]) / 2)].map(String)
+}
+
+await withWebView(async ({ evaluate, tab, click }) => {
+  await tab('settings')
+  const status = text => eventually(() => evaluate('Array.from(document.querySelectorAll("[role=status]")).some(el => el.textContent.trim() === ' + JSON.stringify(text) + ')'), text)
+  await click('Скачать JSON')
+  const point = await eventually(saveControl, 'Android JSON save dialog')
+  shell('input', 'tap', ...point)
+  await status('Файл сохранён.')
+  const files = () => shell('find /sdcard/Download /sdcard/Documents -maxdepth 1 -type f -name "rezhim-*" 2>/dev/null || true').split('\n').filter(Boolean)
+  const json = await eventually(() => files().find(path => /^\/sdcard\/(Download|Documents)\/rezhim-\d{4}-\d{2}-\d{2}[.]json$/.test(path)), 'Local JSON file')
+  const backup = JSON.parse(adb('exec-out', 'cat', json))
+  assert.equal(backup.app, 'rezhim')
+  assert.equal(backup.child.name, 'QA Fixture')
+  assert.ok(backup.sleeps.some(row => row.endAt === null))
+  console.log('PASS Android SAF: user-approved JSON on local storage contains test profile and sleep')
+
+  await click('Скачать CSV')
+  await eventually(saveControl, 'Android CSV save dialog')
+  // First Back may only dismiss the keyboard. Never send another Back to our app.
+  for (let i = 0; i < 3; i++) {
+    if (!shell('dumpsys window | grep mCurrentFocus || true').includes('com.android.documentsui')) break
+    shell('input', 'keyevent', 'KEYCODE_BACK')
+    await sleep(900)
+  }
+  await status('Сохранение отменено.')
+  assert.equal(files().some(path => path.endsWith('.csv')), false)
+  console.log('PASS Android SAF: cancelled CSV created no file and reported no success')
+})

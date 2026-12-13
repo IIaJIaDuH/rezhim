@@ -58,8 +58,11 @@ export function retryDelayMs(attempt: number, random: number): number {
   const base = 1000 * 2 ** Math.min(19, Math.max(0, attempt - 1))
   return Math.min(300_000, Math.round(base * (1 + Math.min(1, Math.max(0, random)) * 0.25)))
 }
+export function isHostedOrigin(url: Pick<URL, 'hostname' | 'protocol'>): boolean {
+  return url.protocol === 'https:' && (url.hostname === 'glazkam.ru' || url.hostname === 'rezhim.glazkam.ru')
+}
 export function defaultBaseUrl(): string {
-  if (typeof location !== 'undefined' && location.protocol === 'https:' && location.hostname === 'glazkam.ru') return location.origin
+  if (typeof location !== 'undefined' && isHostedOrigin(location)) return `${location.origin}/api`
   return ''
 }
 export function secureId(): string {
