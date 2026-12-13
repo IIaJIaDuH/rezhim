@@ -14,9 +14,9 @@ export XDG_STATE_HOME="$ROOT/.state"
 # Если нужен прокси, передайте GRADLE_OPTS из своего окружения.
 mkdir -p "$ANDROID_USER_HOME" "$XDG_CONFIG_HOME"
 
-printf 'store-dir=.pnpm-store\ncache-dir=.cache/pnpm\nstate-dir=.state/pnpm\n' > .npmrc
-
-pnpm exec vite build
+# Match the release pipeline without overwriting a developer's .npmrc.
+node_modules/.bin/tsc -b
+node_modules/.bin/vite build
 node_modules/.bin/cap sync android
 
 printf 'sdk.dir=%s\n' "$ANDROID_HOME" > android/local.properties

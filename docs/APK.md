@@ -1,28 +1,49 @@
-# Сборка и установка APK
+# Android: сборка и установка
 
-Сборка идёт целиком внутри репозитория: JDK 21, Android SDK 37.0 и Gradle живут в `.toolchain/`,
-`.gradle-home/`, `.android/`. Ни root, ни sudo, ни Android Studio не нужны — `$HOME` на этой машине
-только для чтения, поэтому HOME подменяется на `.home/`.
+## Тест на телефоне
+
+В успешном запуске **Release checks** скачайте артефакт **rezhim-debug-apk**.
+Распакуйте ZIP. Внутри находится `app-debug.apk` для тестов, а не обновление
+боевой версии. Сверьте `sha256sum app-debug.apk` со строкой из шага
+**Verify debug signature, manifest and embedded PWA** того же запуска.
+
+* Пакет **«Режим · Тест»** (`ru.zoz.rezhim.debug`) ставится рядом с **«Режимом»**
+  (`ru.zoz.rezhim`). Локальные записи, данные входа и разрешения разделены.
+  В тестовом приложении используйте отдельную семью с вымышленными данными:
+  вход в действующую семью подключит её же серверный журнал.
+* Откройте проверенный APK на Android 8.0 или новее либо установите через
+  `adb install -r app-debug.apk` с доверенного компьютера при включённой отладке.
+  При предупреждении о вредоносном файле или несовпадении подписи остановитесь.
+  Не удаляйте установленный «Режим» для обхода ошибки.
+* Ключ debug на новом GitHub-раннере может отличаться. Android обновит именно
+  тестовый пакет только при совпадающей подписи. Перед любым удалением сохраните
+  нужные данные: удаление стирает локальные записи соответствующего приложения.
+* Проверьте [сценарии для двух телефонов](FAMILY-RELEASE.md), включая лупу,
+  напоминания с заблокированным экраном и после перезагрузки.
+
+## Локальная сборка (Linux x86-64)
+
+Потребуются Node.js 24, pnpm 10.0.0, `curl`, `unzip`, `sha256sum` и интернет.
+Сценарий установки загружает JDK 21, Android SDK 37.0 и Build Tools 37.0.0
+в `.toolchain/`, без root и Android Studio. Лицензии SDK прочитайте и
+подтвердите сами. При повторном запуске инструменты используются снова.
 
 ```bash
-bash scripts/install-toolchain.sh   # один раз: JDK + cmdline-tools + platform 37.0
-HOME=$PWD/.home bash scripts/build-apk.sh
+pnpm install --frozen-lockfile
+bash scripts/install-toolchain.sh
+HOME="$PWD/.home" bash scripts/build-apk.sh
+source scripts/env-android.sh
+apk=android/app/build/outputs/apk/debug/app-debug.apk
+"$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$apk"
+sha256sum "$apk"
 ```
 
-Результат: `android/app/build/outputs/apk/debug/app-debug.apk` (~4,7 МБ, debug-подпись).
+## Обновление основной версии
 
-## Установка на телефон
-
-1. Включить «Для разработчиков» → «Отладка по USB» (или просто скачать APK на телефон).
-2. `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`, либо открыть файл в проводнике
-   телефона и подтвердить установку из неизвестного источника.
-3. Play Protect один раз предупредит — «Всё равно установить».
-
-Debug-подпись годится только для своего телефона. Для раздачи обновлений нужен release-ключ:
-`keytool -genkeypair`, затем `assembleRelease` с `signingConfigs`. Не делаем, пока не попросят.
-
-## Обновления
-
-Файл раздаётся с своего сервера; [Obtainium](https://github.com/ImranR98/Obtainium) на телефоне
-проверяет URL и ставит новую версию. Версия поднимается в `android/app/build.gradle`
-(`versionCode`/`versionName`).
+Для выпуска нужна сохранённая подпись приложения `ru.zoz.rezhim`, а не
+автоматический ключ debug. Указанные выше команды её не создают. Проверьте
+`versionCode` и `versionName` в `android/app/build.gradle`, соберите
+`:app:assembleRelease` и подпишите APK приватным ключом из доверенного хранилища.
+Перед установкой сравните SHA-256 сертификата с предыдущим доверенным выпуском;
+его выводит `apksigner verify --print-certs`. Не добавляйте ключи или пароли
+в Git, сообщения или артефакты CI.

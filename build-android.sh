@@ -14,8 +14,8 @@
 # android/app/src/main/assets/public). Полезно, пока чужие правки в App.tsx
 # ссылаются на ещё не написанные модули: нативную часть это не меняет.
 #
-# Ключ подписи лежит ВНЕ репозитория (../rezhim-signing/), файл секретов с
-# правами 600. Пароли не попадают ни в командную строку, ни в вывод.
+# Ключ подписи находится в исключённом из Git каталоге .rezhim-signing/
+# или доверенном REZHIM_SIGN_DIR. Пароли не попадают в командную строку и вывод.
 #
 # Существующие scripts/ не трогаются.
 set -euo pipefail
@@ -46,6 +46,7 @@ need "$SDK/build-tools"          "Android SDK build-tools: $SDK/build-tools"
 need "$SDK/platform-tools/adb"   "Android platform-tools: $SDK/platform-tools/adb"
 need "$ROOT/android/gradlew"     "Gradle wrapper проекта: $ROOT/android/gradlew"
 if [ "${SKIP_WEB:-0}" != "1" ]; then
+  need "$ROOT/node_modules/.bin/tsc"  "node_modules/.bin/tsc (нужен pnpm install)"
   need "$ROOT/node_modules/.bin/vite" "node_modules/.bin/vite (нужен pnpm install)"
   need "$ROOT/node_modules/.bin/cap"  "node_modules/.bin/cap (нужен pnpm install)"
 fi
@@ -73,9 +74,6 @@ BUILD_TOOLS="$(ls -1 "$SDK/build-tools" | sort -V | tail -1)"
 AAPT="$SDK/build-tools/$BUILD_TOOLS/aapt"
 APKSIGNER="$SDK/build-tools/$BUILD_TOOLS/apksigner"
 ZIPALIGN="$SDK/build-tools/$BUILD_TOOLS/zipalign"
-
-# pnpm-состояние тоже держим в репозитории.
-printf 'store-dir=.pnpm-store\ncache-dir=.cache/pnpm\nstate-dir=.state/pnpm\n' > .npmrc
 
 # ------------------------------------------------------------- секреты подписи
 # Файл секретов: KEYSTORE_PASSWORD=... KEY_PASSWORD=... (права 600).
@@ -127,9 +125,13 @@ genkey() {
 }
 
 # ------------------------------------------------------------------- веб-сборка
-# Только vite build: корневой tsc на время чужих незавершённых правок падает на
-# чужих импортах и не является доказательством нативной сборки.
+# Проверяем TypeScript так же, как CI. SKIP_WEB предназначен для локальной
+# итерации, а не для подписанного релиза.
 # genkey веб не трогает вообще.
+if [[ "$MODE" == release && "${SKIP_WEB:-0}" == 1 ]]; then
+  echo "Подписанный релиз нельзя собирать со старыми веб-ресурсами (SKIP_WEB=1)." >&2
+  exit 1
+fi
 if [ "$MODE" = "genkey" ]; then
   :
 elif [ "${SKIP_WEB:-0}" = "1" ]; then
