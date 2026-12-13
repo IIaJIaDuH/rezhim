@@ -1,7 +1,7 @@
-import { resolve } from 'node:path';
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
 import { openDb } from './db/index.js';
+import { isEntryScript } from './entrypoint.js';
 import { NullSender, type PushSender } from './push/sender.js';
 import { createWebPushSender } from './push/webpush.js';
 import { startPushWorker } from './push/worker.js';
@@ -69,6 +69,6 @@ export function main(env: NodeJS.ProcessEnv = process.env): void {
     });
 }
 
-if (process.argv[1] && import.meta.url === `file://${resolve(process.argv[1])}`) {
+if (isEntryScript(import.meta, process.argv[1])) {
   main();
 }

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { version as appVersion } from '../../package.json'
 import type { ChildSettings } from '../lib/model.ts'
 import { validateChild } from '../lib/model.ts'
 import { saveSettings } from '../lib/repository.ts'
@@ -477,7 +478,7 @@ export default function Settings({ data, now }: ScreenBase) {
       <AppCard className="flex flex-col gap-1.5 !p-4">
         <div className="flex items-center justify-between gap-2 text-[13.5px] font-semibold text-[var(--ink)]">
           <span>Режим · Живой режим</span>
-          <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--muted)]">MIT · v0.2.0</span>
+          <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--muted)]">MIT · v{appVersion}</span>
         </div>
         <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">
           Окна и нормы — ориентировочные, не цель и не медицинская рекомендация. Приложение не ставит диагнозов.

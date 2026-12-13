@@ -39,10 +39,17 @@ jobs:
           python3 -m unittest discover -s deploy/tests
           bash package-release.sh --check
           bash package-release.sh
+      - name: Cold-start the unpacked release and checksum it
+        run: |
+          bash deploy/smoke-release.sh artifacts/rezhim-web-server-*.tar.gz
+          cd artifacts
+          sha256sum rezhim-web-server-*.tar.gz > SHA256SUMS
       - uses: actions/upload-artifact@v6
         with:
           name: rezhim-deploy-bundle
-          path: artifacts/rezhim-web-server-*.tar.gz
+          path: |
+            artifacts/rezhim-web-server-*.tar.gz
+            artifacts/SHA256SUMS
           if-no-files-found: error
           retention-days: 14
 
@@ -87,6 +94,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Provision Android SDK 37
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
       - name: Build production web assets and sync Capacitor
         run: |
           npm install --global pnpm@10.0.0
@@ -95,12 +106,59 @@ jobs:
           pnpm exec cap sync android
       - name: Build debug APK for device acceptance
         run: |
-          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
           cd android
           bash gradlew :app:assembleDebug --no-daemon
+      - name: Verify debug signature, manifest and embedded PWA
+        shell: bash
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/rezhim-badging.txt"
+          grep -F "package: name='ru.zoz.rezhim.debug'" "$RUNNER_TEMP/rezhim-badging.txt"
+          grep -E "targetSdkVersion:'37([.]0)?'" "$RUNNER_TEMP/rezhim-badging.txt"
+          grep -F "launchable-activity: name='ru.zoz.rezhim.MainActivity'" "$RUNNER_TEMP/rezhim-badging.txt"
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/rezhim-manifest.txt"
+          grep -F 'ru.zoz.rezhim.debug.fileprovider' "$RUNNER_TEMP/rezhim-manifest.txt"
+          grep -F 'ru.zoz.rezhim.debug.localnotifications.fileprovider' "$RUNNER_TEMP/rezhim-manifest.txt"
+          unzip -p "$apk" assets/public/index.html | cmp - dist/index.html
+          sha256sum "$apk"
       - uses: actions/upload-artifact@v6
         with:
           name: rezhim-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+  github-beta:
+    # An explicit marker on the merge commit opts in. PRs never publish anything.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish-beta]')
+    needs: [verify, browser, android-debug]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: rezhim-deploy-bundle
+          path: release
+      - uses: actions/download-artifact@v7
+        with:
+          name: rezhim-debug-apk
+          path: android-artifact
+      - name: Publish a GitHub prerelease, not a deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(jq -er '.version | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))' package.json)"
+          (cd release && sha256sum -c SHA256SUMS)
+          mv android-artifact/app-debug.apk "release/rezhim-$version-test.apk"
+          (cd release && sha256sum "rezhim-$version-test.apk" >> SHA256SUMS)
+          gh release create "v$version-beta" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "Режим v$version · семейная бета" \
+            --notes-file docs/GITHUB-BETA.md release/rezhim-web-server-*.tar.gz \
+            "release/rezhim-$version-test.apk" release/SHA256SUMS
