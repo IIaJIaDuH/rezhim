@@ -68,6 +68,20 @@ assert.equal(shell('getprop', 'ro.kernel.qemu') || shell('getprop', 'ro.boot.qem
 assert.match(adb('install', 'android-artifact/app-debug.apk'), /Success/)
 launch()
 await withWebView(async ({ evaluate, tab, click, button }) => {
+  // Reload only after attaching: we cannot miss the opening frames during ADB setup.
+  const previous = await evaluate('performance.timeOrigin')
+  await evaluate('void setTimeout(() => location.reload(), 50)')
+  await eventually(() => evaluate(`
+    performance.timeOrigin !== ${previous} && !!document.querySelector('#launch.launch-animated')
+    && !document.querySelector('main')
+    && [...document.querySelectorAll('#launch .diary-leaf')].filter(
+      el => getComputedStyle(el).animationName === 'diary-turn'
+    ).length === 3`), 'Diary cover and two turning pages')
+  const elapsed = await eventually(() => evaluate(`
+    !document.querySelector('#launch') && !!document.querySelector('main h1')
+    && document.querySelectorAll('[role=tab]').length === 5 && performance.now()`), 'Diary handoff')
+  assert.ok(elapsed >= 3300, 'APK left the intro too early: ' + elapsed + ' ms')
+  console.log('PASS Android diary: animated cover + two sheets, main after ' + Math.round(elapsed) + ' ms')
   for (const name of ['now', 'plan', 'journal', 'stats', 'settings']) await tab(name)
   console.log('PASS installed APK: embedded WebView and all five tabs')
   const fill = async (id, value) => {

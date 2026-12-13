@@ -1,0 +1,171 @@
+/* Цвет совпадает с системным Android splash. В самой сцене нет внешних ресурсов. */
+#launch {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  overflow: hidden;
+  text-align: center;
+  color: #cdd7f5;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  background: radial-gradient(ellipse at 50% 105%, #3b447a, transparent 57%), #172044;
+}
+
+.launch-sky {
+  isolation: isolate;
+  position: relative;
+  width: min(76vw, 354px, 64vh);
+  aspect-ratio: 1.49;
+}
+
+.launch-sky::before,
+.launch-sky::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+}
+
+.launch-sky::before {
+  inset: -46%;
+  background: radial-gradient(closest-side, #ffb97438, #ae94ee10 70%, transparent);
+}
+
+.launch-sky::after {
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  color: #fff4ce;
+  box-shadow:
+    -8.4rem -8.3rem 0 0 currentColor, 6.5rem -9.3rem 0 -.25px #c0e8ff,
+    2.8rem -12.8rem 0 -.85px currentColor, -1.5rem -9.5rem 0 -.5px #c0e8ff,
+    -5.3rem -14rem 0 -.75px #c0e8ff, 9rem 8rem 0 0 currentColor,
+    -8rem 9rem 0 -.45px currentColor, 1rem -16rem 0 -.6px currentColor;
+}
+
+.launch-copy {
+  position: relative;
+  margin-top: clamp(20px, 6vh, 48px);
+}
+
+.launch-copy strong {
+  display: block;
+  margin-bottom: 6px;
+  color: #fff6d9;
+  font-size: clamp(30px, 8vw, 38px);
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -.04em;
+}
+
+.launch-copy button {
+  display: block;
+  margin: 8px auto 0;
+  padding: 10px;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.diary {
+  position: absolute;
+  inset: 0;
+  transform: translateX(-25%);
+  perspective: 1000px;
+}
+
+.diary-base,
+.diary-leaf,
+.diary-page {
+  position: absolute;
+  inset: 0 0 0 50%;
+  border-radius: 4% 11% 11% 4%;
+}
+
+.diary-base {
+  background: #455c86;
+  box-shadow: 0 8px 0 #233453, 0 20px 30px #070e2680;
+}
+
+.diary-base::after {
+  content: "";
+  position: absolute;
+  right: 16%;
+  top: 97%;
+  width: 9%;
+  height: 13%;
+  background: #ffaf68;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+.diary-leaf {
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+
+.diary-page {
+  inset: 2.5% 3.5% 2.5% 0;
+  background: linear-gradient(90deg, #d6c4ab, #fff5de 13%, #fff9e9 72%, #fdf1da);
+  box-shadow: 0 2px 0 #cebb9f, 0 4px 0 #f8e5be, 0 6px 0 #b79e84;
+  backface-visibility: hidden;
+  transform: translateZ(.5px);
+}
+
+.diary-back {
+  border-radius: 11% 4% 4% 11%;
+  background: linear-gradient(270deg, #ccb99f, #fdf2d9 18%, #fff9e9 90%, #fbedd2);
+  transform: rotateY(180deg) translateZ(.5px);
+}
+
+.diary-cover .diary-back {
+  box-shadow: -5px -4px 0 #455c86, -5px 6px 0 #233453, -6px 18px 27px #070e265e;
+}
+
+.diary-page svg { width: 100%; height: 100%; }
+.diary-binding {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(90deg, #314c79, #243b66 6%, #365284 10%, #21365f);
+  box-shadow: inset 0 1px 1px #8baddb, 0 5px 0 #efd9b5, 0 7px 0 #253457;
+}
+
+.diary-binding::before {
+  content: "";
+  position: absolute;
+  inset: 6% 7% 6% 13%;
+  border-radius: 5% 8% 8% 5%;
+  border: 1px solid #ffe2a48c;
+}
+
+.diary-binding img { width: 87%; margin-left: 6%; }
+.diary-cover { --front: 5; --back: 1; --turn: .3s; }
+.diary-first { --front: 4; --back: 2; --turn: 1.18s; }
+.diary-last { --front: 3; --back: 3; --turn: 2s; }
+
+@keyframes diary-open {
+  to { transform: translateX(0); }
+}
+
+@keyframes diary-turn {
+  from { transform: rotateY(0); z-index: var(--front); }
+  49% { z-index: var(--front); }
+  50% { z-index: var(--back); }
+  to { transform: rotateY(-180deg); z-index: var(--back); }
+}
+
+@keyframes launch-stars {
+  0%, 100% { opacity: .38; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .launch-animated .diary { animation: diary-open .85s .3s ease-in-out both; }
+  .launch-animated .diary-leaf {
+    animation: diary-turn .88s var(--turn) cubic-bezier(.38,.03,.2,1) both;
+  }
+  .launch-animated .launch-sky::after { animation: launch-stars 3.5s both; }
+}

@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import { useData } from './hooks/useData.ts'
+import { useDiaryLaunch } from './components/DiaryLaunch.tsx'
 import { useNow } from './ui/useNow.ts'
 import { AtmosphereProvider } from './hooks/useAtmosphere.ts'
 import { AppAtmosphere } from './components/atmosphere/AppAtmosphere.tsx'
@@ -90,6 +91,9 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [tab])
+
+  const launch = useDiaryLaunch(data)
+  if (launch) return launch
 
   return (
     <AtmosphereProvider childTheme={theme} nowMs={now}>

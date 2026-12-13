@@ -177,6 +177,7 @@ jobs:
           target: default
           arch: x86_64
           disable-linux-hw-accel: false
+          disable-animations: false
           emulator-boot-timeout: 360
           script: node e2e/android-smoke.mjs
 
