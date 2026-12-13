@@ -32,6 +32,8 @@ describe('Заставка дневника', () => {
 
   it('даёт обложке и двум страницам 3,5 секунды, не перезапускает их при перерисовке', () => {
     act(() => root.render(h(StrictMode, null, h(Probe, { loading: true }))))
+    expect(host.querySelector('.launch-copy strong')?.textContent).toBe('Баюн')
+    expect(host.querySelector('.launch-animated .diary-cover .diary-eye')).not.toBeNull()
     expect(host.querySelectorAll('.diary-leaf')).toHaveLength(3)
     act(() => { vi.advanceTimersByTime(300); root.render(h(StrictMode, null, h(Probe))) })
     act(() => { vi.advanceTimersByTime(3199) })

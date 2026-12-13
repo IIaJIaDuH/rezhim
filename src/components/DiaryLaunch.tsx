@@ -52,18 +52,33 @@ export function useDiaryLaunch({ loading, snapshot, error }: Pick<DataState, 'lo
           </div>
           <div className="diary-leaf diary-cover">
             <div className="diary-page diary-binding">
-              <img src="/icons/rezhim-mark.svg" alt="" />
+              <BayunCover />
             </div>
             <div className="diary-page diary-back"><Sketch /></div>
           </div>
         </div>
       </div>
       <div className="launch-copy">
-        <strong>Режим</strong>
+        <strong>Баюн</strong>
         <div role="status">{finished ? 'Читаем записи…' : 'Открываем дневник…'}</div>
         {slow && <button type="button" onClick={() => window.location.reload()}>Повторить загрузку</button>}
       </div>
     </div>
+  )
+}
+
+/** Рисунок общий с иконкой. Нижнее веко совпадает со штрихом спящего кота. */
+function BayunCover() {
+  return (
+    <svg viewBox="14 -2 80 112" fill="#ffe4a8">
+      <image href="/icons/rezhim-mark.svg" width="108" height="108" />
+      <g className="diary-eye">
+        <path d="M48 49Q51 52.5 54 49Q51 42 48 49Z" fill="#a6ebd8" stroke="#33243d" strokeWidth="1.4" />
+        <ellipse cx="51" cy="48.2" rx="1.55" ry="2.45" fill="#33243d" />
+        <circle cx="51.9" cy="47.35" r=".78" fill="white" />
+      </g>
+      <path d="M54 5l2 4 14 1-14 1-2 4-2-4-14-1 14-1ZM54 103l2-4 14-1-14-1-2-4-2 4-14 1 14 1Z" />
+    </svg>
   )
 }
 

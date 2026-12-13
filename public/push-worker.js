@@ -23,7 +23,7 @@ self.addEventListener('push', (event) => {
   }
   if (!payload || typeof payload !== 'object') return
 
-  const title = typeof payload.title === 'string' ? payload.title.slice(0, 120) : 'Режим'
+  const title = typeof payload.title === 'string' ? payload.title.slice(0, 120) : 'Баюн'
   const body = typeof payload.body === 'string' ? payload.body.slice(0, 500) : ''
   // Тихие часы решает сервер на момент доставки: kind + quiet.
   const quiet = payload.quiet === true

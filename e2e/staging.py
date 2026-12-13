@@ -61,6 +61,8 @@ def test_https(port, cert):
     assert "script-src 'self' 'sha256-" in headers['Content-Security-Policy']
     assert 'camera=(self)' in headers['Permissions-Policy'] and 'microphone=()' in headers['Permissions-Policy']
     assert get('/sw.js', 200)[0]['Cache-Control'] == 'no-cache'
+    assert '<title>Баюн — дневник сна малыша</title>'.encode() in html
+    assert json.loads(get('/manifest.webmanifest', 200)[1])['short_name'] == 'Баюн'
     asset = re.search(rb'src="(/assets/[^"]+\.js)"', html).group(1).decode()
     assert 'immutable' in get(asset, 200)[0]['Cache-Control']
     for path in ['/v1/me', '/health', '/healthz']:

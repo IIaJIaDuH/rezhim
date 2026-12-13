@@ -1,13 +1,12 @@
 /** Run only on the empty AOSP CI emulator. No family, account or camera access. */
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { once } from 'node:events'
 import { setTimeout as sleep } from 'node:timers/promises'
 
 const app = 'ru.zoz.rezhim.debug'
 const adb = (...args) => execFileSync('adb', ['-s', 'emulator-5554', ...args], { encoding: 'utf8', timeout: 60_000 }).trim()
 const shell = (...args) => adb('shell', ...args)
-const launch = () => console.log(shell('am', 'start', '-W', '-n', app + '/ru.zoz.rezhim.MainActivity'))
+const launch = () => console.log(shell('am', 'start', '-n', app + '/ru.zoz.rezhim.MainActivity'))
 
 async function eventually(get, name, timeout = 30_000) {
   const until = Date.now() + timeout
@@ -19,35 +18,78 @@ async function eventually(get, name, timeout = 30_000) {
   throw Error(name + ' did not become ready: ' + last)
 }
 
-async function withWebView(run) {
+// Unlike AbortSignal.timeout's unref'ed timer this bounds the request even if
+// the CDP socket vanishes while we wait. Listen before sending, ignore events
+// and unrelated request ids, and never replay a possibly completed click.
+function evaluateCommand(socket, id, expression) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => done(Error('WebView CDP timed out')), 5000)
+    const done = (error, value) => {
+      clearTimeout(timer)
+      socket.removeEventListener('open', send)
+      socket.removeEventListener('message', message)
+      socket.removeEventListener('error', closed)
+      socket.removeEventListener('close', closed)
+      if (error) reject(error)
+      else resolve(value)
+    }
+    const closed = () => done(Error('WebView CDP disconnected'))
+    const send = () => {
+      try {
+        socket.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }))
+      } catch (error) { done(error) }
+    }
+    const message = event => {
+      try {
+        const json = JSON.parse(event.data)
+        if (json.id !== id) return
+        if (json.error || json.result.exceptionDetails) return done(Error(JSON.stringify(json.error || json.result.exceptionDetails)))
+        done(null, json.result.result.value)
+      } catch (error) { done(error) }
+    }
+    socket.addEventListener('close', closed)
+    socket.addEventListener('error', closed)
+    socket.addEventListener('message', message)
+    if (socket.readyState === WebSocket.OPEN) send()
+    else if (socket.readyState === WebSocket.CONNECTING) socket.addEventListener('open', send)
+    else closed()
+  })
+}
+
+async function openWebView(port) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 2000)
+  try {
+    const response = await fetch('http://127.0.0.1:' + port + '/json/list', { signal: controller.signal })
+    const pages = await response.json()
+    const page = pages.find(p => p.type === 'page' && p.webSocketDebuggerUrl && p.url.startsWith('https://localhost/'))
+    if (!page) throw Error('Local Capacitor page not ready')
+    const socket = new URL(page.webSocketDebuggerUrl)
+    socket.hostname = '127.0.0.1'
+    socket.port = port
+    return new WebSocket(socket)
+  } finally { clearTimeout(timer) }
+}
+
+async function withWebView(run, { coldStart = false } = {}) {
   const pid = await eventually(() => shell('pidof', '-s', app), 'App PID')
   assert.match(pid, /^\d+$/)
   const port = adb('forward', 'tcp:0', 'localabstract:webview_devtools_remote_' + pid)
   assert.match(port, /^\d+$/)
   let ws
   try {
-    const page = await eventually(async () => {
-      const response = await fetch('http://127.0.0.1:' + port + '/json/list', { signal: AbortSignal.timeout(2000) })
-      const pages = await response.json()
-      return pages.find(p => p.type === 'page' && p.webSocketDebuggerUrl && p.url.startsWith('https://localhost/'))
-    }, 'Capacitor WebView', 60_000)
-    const socket = new URL(page.webSocketDebuggerUrl)
-    socket.hostname = '127.0.0.1'
-    socket.port = port
-    ws = new WebSocket(socket)
-    await once(ws, 'open', { signal: AbortSignal.timeout(5000) })
     let id = 0
     const evaluate = async expression => {
-      ws.send(JSON.stringify({ id: ++id, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }))
-      for (;;) {
-        const [message] = await once(ws, 'message', { signal: AbortSignal.timeout(5000) })
-        const json = JSON.parse(message.data)
-        if (json.id !== id) continue
-        if (json.error || json.result.exceptionDetails) throw Error(JSON.stringify(json.error || json.result.exceptionDetails))
-        return json.result.result.value
+      if (!ws || ws.readyState !== WebSocket.OPEN) ws = await openWebView(port)
+      try {
+        return await evaluateCommand(ws, ++id, expression)
+      } catch (error) {
+        ws.close()
+        ws = undefined
+        throw error
       }
     }
-    await eventually(() => evaluate('document.querySelectorAll("[role=tab]").length === 5 && !!document.querySelector("main h1")'), 'Five tabs / main heading')
+    if (!coldStart) await eventually(() => evaluate('document.querySelectorAll("[role=tab]").length === 5 && !!document.querySelector("main h1")'), 'Five tabs / main heading')
     const tab = async name => {
       await evaluate('document.querySelector("#tab-' + name + '").click()')
       await eventually(() => evaluate('!!document.querySelector("#panel-' + name + ' h1") && document.querySelector("#tab-' + name + '").ariaSelected === "true"'), name)
@@ -68,11 +110,11 @@ assert.equal(shell('getprop', 'ro.kernel.qemu') || shell('getprop', 'ro.boot.qem
 assert.match(adb('install', 'android-artifact/app-debug.apk'), /Success/)
 launch()
 await withWebView(async ({ evaluate, tab, click, button }) => {
-  // Reload only after attaching: we cannot miss the opening frames during ADB setup.
-  const previous = await evaluate('performance.timeOrigin')
-  await evaluate('void setTimeout(() => location.reload(), 50)')
+  // Observe the actual cold launch immediately. Reloading would detach this target.
   await eventually(() => evaluate(`
-    performance.timeOrigin !== ${previous} && !!document.querySelector('#launch.launch-animated')
+    !!document.querySelector('#launch.launch-animated')
+    && document.querySelector('#launch .launch-copy strong')?.textContent === 'Баюн'
+    && getComputedStyle(document.querySelector('#launch .diary-eye')).animationName === 'bayun-peek'
     && !document.querySelector('main')
     && [...document.querySelectorAll('#launch .diary-leaf')].filter(
       el => getComputedStyle(el).animationName === 'diary-turn'
@@ -81,7 +123,7 @@ await withWebView(async ({ evaluate, tab, click, button }) => {
     !document.querySelector('#launch') && !!document.querySelector('main h1')
     && document.querySelectorAll('[role=tab]').length === 5 && performance.now()`), 'Diary handoff')
   assert.ok(elapsed >= 3300, 'APK left the intro too early: ' + elapsed + ' ms')
-  console.log('PASS Android diary: animated cover + two sheets, main after ' + Math.round(elapsed) + ' ms')
+  console.log('PASS Android diary: Bayun blinks, two sheets turn, main after ' + Math.round(elapsed) + ' ms')
   for (const name of ['now', 'plan', 'journal', 'stats', 'settings']) await tab(name)
   console.log('PASS installed APK: embedded WebView and all five tabs')
   const fill = async (id, value) => {
@@ -105,7 +147,7 @@ await withWebView(async ({ evaluate, tab, click, button }) => {
   await tab('now')
   await click('Заснул')
   await eventually(() => evaluate('!!' + button('Проснулся')), 'Active sleep')
-})
+}, { coldStart: true })
 shell('am', 'force-stop', app)
 launch()
 await withWebView(async ({ evaluate, tab, button }) => {

@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
   appId: 'ru.zoz.rezhim',
-  appName: 'Режим',
+  appName: 'Баюн',
   webDir: 'dist',
   android: {
     allowMixedContent: false,

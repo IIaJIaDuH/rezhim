@@ -1,4 +1,6 @@
-# Rezhim (Режим)
+# Bayun (Баюн)
+
+Formerly Rezhim. Existing app identifiers, sync protocol and JSON exports are unchanged.
 
 [Русская версия](README.md) · MIT license · **not a medical device**
 

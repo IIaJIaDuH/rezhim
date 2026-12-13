@@ -71,6 +71,7 @@
 }
 
 .diary {
+  --uncover: .75s;
   position: absolute;
   inset: 0;
   transform: translateX(-25%);
@@ -141,10 +142,16 @@
   border: 1px solid #ffe2a48c;
 }
 
-.diary-binding img { width: 87%; margin-left: 6%; }
-.diary-cover { --front: 5; --back: 1; --turn: .3s; }
-.diary-first { --front: 4; --back: 2; --turn: 1.18s; }
-.diary-last { --front: 3; --back: 3; --turn: 2s; }
+.diary-binding svg { width: 82%; height: 88%; margin-left: 6%; }
+.diary-eye { opacity: 0; transform-origin: 51px 50px; }
+.diary-cover { --front: 5; --back: 1; --turn: var(--uncover); }
+.diary-first { --front: 4; --back: 2; --turn: 1.55s; }
+.diary-last { --front: 3; --back: 3; --turn: 2.35s; }
+
+@keyframes bayun-peek {
+  0%, 100% { opacity: 0; transform: scaleY(0); }
+  25%, 76% { opacity: 1; transform: scaleY(1); }
+}
 
 @keyframes diary-open {
   to { transform: translateX(0); }
@@ -163,9 +170,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .launch-animated .diary { animation: diary-open .85s .3s ease-in-out both; }
+  .launch-animated .diary-eye { animation: bayun-peek .6s .12s ease-in-out both; }
+  .launch-animated .diary { animation: diary-open .8s var(--uncover) ease-in-out both; }
   .launch-animated .diary-leaf {
-    animation: diary-turn .88s var(--turn) cubic-bezier(.38,.03,.2,1) both;
+    animation: diary-turn .8s var(--turn) cubic-bezier(.38,.03,.2,1) both;
   }
   .launch-animated .launch-sky::after { animation: launch-stars 3.5s both; }
 }

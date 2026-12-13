@@ -62,7 +62,7 @@ export function main(env: NodeJS.ProcessEnv = process.env): void {
 
   app
     .listen({ host: config.host, port: config.port })
-    .then((addr) => app.log.info(`Сервер синхронизации «Режима» слушает ${addr}`))
+    .then((addr) => app.log.info(`Сервер синхронизации «Баюна» слушает ${addr}`))
     .catch((err: unknown) => {
       app.log.error({ err }, 'не удалось запустить сервер');
       process.exitCode = 1;
