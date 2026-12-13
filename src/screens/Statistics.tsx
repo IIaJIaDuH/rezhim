@@ -133,7 +133,7 @@ export default function Statistics({ data, now }: ScreenBase) {
         <Stat
           icon="clock"
           tone="awake"
-          label="самое длинное бодрствование"
+          label="самое длинное окно"
           value={stat.medianLongestWake ? durationText(stat.medianLongestWake) : '—'}
           norm={`окно ${band.wwMin}–${band.wwMax} мин`}
           status={norms.longestWake}
@@ -256,7 +256,7 @@ function Stat({
   return (
     <div className="glass-surface flex flex-col justify-between gap-1.5 rounded-[20px] p-3.5">
       <div className="flex items-start justify-between gap-2">
-        <dt className="text-[13px] font-medium leading-snug text-[var(--muted)]">{label}</dt>
+        <dt className="min-w-0 [overflow-wrap:anywhere] text-[13px] font-medium leading-snug text-[var(--muted)]">{label}</dt>
         <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg ${badgeClass}`} aria-hidden="true">
           <AppIcon name={icon} className="h-3.5 w-3.5" />
         </span>

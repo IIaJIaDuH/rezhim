@@ -152,20 +152,41 @@ function manualWindow(child: Child): number | null {
   return snap(v)
 }
 
+/** Основание базового окна, а не обещание длительности каждого блока. */
+export type WakeWindow = {
+  readonly minutes: number
+  readonly source: 'manual' | 'age' | 'history'
+  /** Фактическая доля истории: ноль, когда для расчёта нет подходящих окон. */
+  readonly historyWeight: number
+  /** Значение до возрастной поправки, только если она изменила итог. */
+  readonly beforeCorrection: number | null
+}
+
 /** Окно ребёнка: середина полосы, сдвинутая к своей истории, зажатая коридором
  *  70–130 % середины внутри полосы; ручная правка — поверх всего; регресс −15 %. */
-export function windowFor(child: Child, at: number, history: readonly Entry[]): number {
+function wakeWindowFor(child: Child, at: number, history: readonly Entry[]): WakeWindow {
   const manual = manualWindow(child)
-  if (manual !== null) return manual
+  if (manual !== null) return { minutes: manual, source: 'manual', historyWeight: 0, beforeCorrection: null }
   const age = correctedAgeDays(child, at)
   const band = bandFor(age)
   const base = median(band.wwMin, band.wwMax)
   const corridor = windowCorridor(band)
   const own = medianOf(ownWindows(history, band, at))
-  const weight = learningWeight(history, at)
+  const weight = own === null ? 0 : learningWeight(history, at)
   const blended = own === null ? base : base * (1 - weight) + own * weight
   const regressed = inRegression(age, child) ? blended * REGRESSION_FACTOR : blended
-  return snap(clamp(regressed, corridor.lo, corridor.hi))
+  const minutes = snap(clamp(regressed, corridor.lo, corridor.hi))
+  const before = snap(clamp(blended, corridor.lo, corridor.hi))
+  return {
+    minutes,
+    source: weight > 0 ? 'history' : 'age',
+    historyWeight: weight,
+    beforeCorrection: minutes === before ? null : before,
+  }
+}
+
+export function windowFor(child: Child, at: number, history: readonly Entry[]): number {
+  return wakeWindowFor(child, at, history).minutes
 }
 
 /**
@@ -300,7 +321,7 @@ export function planWarnings(input: PlanInput): string[] {
       out.push(`ручное окно ${manual} мин вне коридора полосы ${Math.round(corridor.lo)}–${Math.round(corridor.hi)} мин`)
     }
   }
-  if (inRegression(age, child)) out.push('возрастный регресс: окна укорочены на 15 %')
+  // Возрастная поправка показана вместе с результатом расчёта, а не как предупреждение.
   return out
 }
 
@@ -475,12 +496,18 @@ function structuralInputError(input: PlanInput): string | null {
 }
 
 export function buildPlan(input: PlanInput): Block[] {
+  return buildPlanWithBasis(input).blocks
+}
+
+/** Пояснение и шкала получаются из одного расчёта и одной версии истории. */
+export function buildPlanWithBasis(input: PlanInput): { blocks: Block[]; wakeWindow: WakeWindow } {
   const structural = structuralInputError(input)
   if (structural) throw new PlanInputError(structural)
   const { child, history, softMode, at } = input
   const age = correctedAgeDays(child, at)
   const band = bandFor(age)
-  const regression = inRegression(age, child)
+  const wakeWindow = wakeWindowFor(child, at, history)
+  const regression = wakeWindow.beforeCorrection !== null
   const template: Block = { start: 0, minutes: 0, kind: 'wake', advisory: softMode, regression }
 
   const anchors = input.anchors === undefined ? dayAnchors(history, at) : input.anchors
@@ -503,7 +530,7 @@ export function buildPlan(input: PlanInput): Block[] {
     }
   }
 
-  const ww = windowFor(child, at, history)
+  const ww = wakeWindow.minutes
   const corridor = windowCorridor(band)
   // Ручное окно — команда родителя, она перебивает сетку (ТЗ §3): коридор
   // для плана расширяется так, чтобы ручное значение не было срезано.
@@ -517,7 +544,7 @@ export function buildPlan(input: PlanInput): Block[] {
 
   const blocks = fillRemainder(head, cursor, bedFinal, dayEnd, remaining, ww, null, planCorridor, template, manual)
   blocks.push(...feedMarkers(blocks))
-  return blocks.sort((a, b) => a.start - b.start)
+  return { blocks: blocks.sort((a, b) => a.start - b.start), wakeWindow }
 }
 
 /* ------------------------------------------------------ короткий сон, выезд */

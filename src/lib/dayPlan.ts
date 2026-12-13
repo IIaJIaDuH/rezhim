@@ -14,19 +14,22 @@
  *
  *  Хранилище — та же таблица `settings` (ключ/значение) с ключом
  *  `dayPlan:<YYYY-MM-DD>`; схему базы не трогаем. Секретов здесь нет. */
+import { SHORT_NAP_MIN } from './bands.ts'
 import { db } from './db.ts'
 import {
   PlanInputError,
-  buildPlan,
+  buildPlanWithBasis,
   compensate,
   dayAnchors,
   localDayKey,
   planInputError,
   rebuildDayTail,
   travelShift,
+  type Anchors,
   type Block,
   type Entry,
   type PlanInput,
+  type WakeWindow,
 } from './engine.ts'
 import type { ChildSettings, SleepRow } from './model.ts'
 
@@ -37,6 +40,7 @@ export type DayPlanChoice =
 
 export type DayPlan = {
   blocks: Block[]
+  wakeWindow: WakeWindow
   /** Базовый план без решения — для выбора компенсации и «не спал». */
   base: Block[]
   choice: DayPlanChoice | null
@@ -98,6 +102,16 @@ const hhmmToMinutes = (hhmm: string): number => {
   return m ? Number(m[1]) * 60 + Number(m[2]) : Number.NaN
 }
 
+// Перестраивать остаток можно только от последнего записанного сна.
+// Иначе старая поправка затрёт новый факт прогнозом, а короткий блок
+// прогноза сам по себе ошибочно предложит компенсацию.
+export function shortNapIndex(base: readonly Block[], anchors: Anchors | null): number {
+  const last = anchors?.blocks.filter((a) => a.kind === 'nap' && a.minutes > 0).at(-1)
+  if (!last || last.minutes >= SHORT_NAP_MIN) return -1
+  return base.filter((b) => b.kind === 'nap' && b.minutes > 0)
+    .findIndex((b) => b.start === last.start && b.minutes === last.minutes)
+}
+
 export type ResolveResult =
   | { readonly ok: true; readonly plan: DayPlan }
   | { readonly ok: false; readonly reason: string }
@@ -107,43 +121,58 @@ export type ResolveResult =
 export function resolveDayPlan(input: PlanInput, choice: DayPlanChoice | null, nowMs: number): ResolveResult {
   const reason = planInputError(input)
   if (reason) return { ok: false, reason }
-  let base: Block[]
+  let built: ReturnType<typeof buildPlanWithBasis>
   try {
-    base = buildPlan(input)
+    built = buildPlanWithBasis(input)
   } catch (e) {
     return { ok: false, reason: e instanceof PlanInputError ? e.reason : 'не удалось построить план' }
   }
+  const { blocks: base, wakeWindow } = built
   const day = localDayKey(nowMs)
-  if (choice === null) return { ok: true, plan: { blocks: base, base, choice: null, day } }
+  const fallback: ResolveResult = { ok: true, plan: { blocks: base, base, wakeWindow, choice: null, day } }
+  if (choice === null) return fallback
 
   switch (choice.kind) {
     case 'compensation': {
+      const anchors = input.anchors === undefined ? dayAnchors(input.history, input.at) : input.anchors
+      if (shortNapIndex(base, anchors) !== choice.shortNapIndex) return fallback
       const options = compensate(input, base, choice.shortNapIndex)
       const picked = options.find((o) => o.reason === choice.reason)
       // Вариант исчез (сон уже не короткий / отбой раньше стал невозможен):
       // решение больше не применимо, показываем базовый план без него.
-      if (!picked) return { ok: true, plan: { blocks: base, base, choice: null, day } }
-      return { ok: true, plan: { blocks: picked.plan, base, choice, day } }
+      if (!picked) return fallback
+      return { ok: true, plan: { blocks: picked.plan, base, wakeWindow, choice, day } }
     }
     case 'travel': {
-      const blocks = travelShift(base, choice.from, choice.minutes)
-      if (blocks === base) return { ok: true, plan: { blocks: base, base, choice: null, day } }
-      return { ok: true, plan: { blocks, base, choice, day } }
+      // После изменения подъёма/отбоя сохранённый выезд может оказаться
+      // за пределами дня. Это не повод терять весь план и будильники.
+      let blocks: Block[]
+      try {
+        blocks = travelShift(base, choice.from, choice.minutes)
+      } catch (error) {
+        if (error instanceof PlanInputError) return fallback
+        throw error
+      }
+      // После последнего дневного сна travelShift возвращает копию базы.
+      if (blocks.length === base.length && blocks.every((b, i) =>
+        b.start === base[i]!.start && b.kind === base[i]!.kind && b.minutes === base[i]!.minutes
+      )) return fallback
+      return { ok: true, plan: { blocks, base, wakeWindow, choice, day } }
     }
     case 'skip-nap': {
       // «Не спал» (ТЗ §3): помечаем только ещё НЕ случившийся плановый сон.
       // Уже записанный факт пропустить нельзя — это часть истории.
       const nap = base.find((b) => b.kind === 'nap' && b.minutes > 0 && b.start === choice.at)
       const nowMin = minutesOfDay(nowMs)
-      if (!nap || nap.start <= nowMin) return { ok: true, plan: { blocks: base, base, choice: null, day } }
+      if (!nap || nap.start <= nowMin) return fallback
       // Хвост пересобирается движком с числом снов на один меньше: пропущенный
       // сон не возвращается, окно перед следующим сном не растягивается
       // искусственно, фантомного сна нет. Если после точки ничего не влезает —
       // решение больше не применимо, показываем базовый план.
       const after = base.filter((b) => b.kind === 'nap' && b.minutes > 0 && b.start >= choice.at).length
       const tail = rebuildDayTail(base, choice.at, after - 1)
-      if (!tail) return { ok: true, plan: { blocks: base, base, choice: null, day } }
-      return { ok: true, plan: { blocks: tail, base, choice, day } }
+      if (!tail) return fallback
+      return { ok: true, plan: { blocks: tail, base, wakeWindow, choice, day } }
     }
   }
 }

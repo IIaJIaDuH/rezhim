@@ -15,23 +15,26 @@ if [ ! -x "$TC/jdk21/bin/javac" ]; then
   rm -f "$TC/jdk.tar.gz"
 fi
 
-if [ ! -x "$SDK/cmdline-tools/latest/bin/sdkmanager" ]; then
+# Same revision as the CI runner. Keep any existing local "latest" untouched.
+CLI="$SDK/cmdline-tools/22.0"
+if [ ! -x "$CLI/bin/sdkmanager" ]; then
   echo "== cmdline-tools"
-  curl -fL --retry 3 -o "$TC/cmdline.zip" \
-    "https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip"
-  rm -rf "$SDK/cmdline-tools/latest"
-  unzip -q -o "$TC/cmdline.zip" -d "$TC/tmp-cmdline"
-  mv "$TC/tmp-cmdline/cmdline-tools" "$SDK/cmdline-tools/latest"
-  rm -rf "$TC/tmp-cmdline" "$TC/cmdline.zip"
+  tmp="$(mktemp -d "$TC/cmdline.XXXXXXXX")"
+  trap 'rm -rf -- "$tmp"' EXIT
+  curl -fL --retry 3 -o "$tmp/cmdline.zip" \
+    "https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip"
+  printf '%s  %s\n' 4e4c464f145a7512b57d088ac6c278c03c9eea610886b35a5e0804e74eedf583 "$tmp/cmdline.zip" | sha256sum --check -
+  unzip -q "$tmp/cmdline.zip" -d "$tmp"
+  mv -T "$tmp/cmdline-tools" "$CLI"
 fi
 
 export JAVA_HOME="$TC/jdk21"
 export ANDROID_HOME="$SDK"
 export ANDROID_SDK_ROOT="$SDK"
-export PATH="$JAVA_HOME/bin:$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$PATH"
+export PATH="$JAVA_HOME/bin:$CLI/bin:$SDK/platform-tools:$PATH"
 
-yes | sdkmanager --sdk_root="$SDK" --licenses >/dev/null 2>&1 || true
-yes | sdkmanager --sdk_root="$SDK" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+sdkmanager --sdk_root="$SDK" --licenses
+sdkmanager --sdk_root="$SDK" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 
 "$JAVA_HOME/bin/javac" -version
 sdkmanager --sdk_root="$SDK" --list_installed

@@ -1,29 +1,30 @@
 #!/usr/bin/env bash
 # Воспроизводимая сборка APK «Режима» без установки чего-либо.
 #
-# Тулчейн ищется в репозитории: JDK и Android SDK в .toolchain/, Gradle —
-# обёртка проекта (android/gradlew) и кэш в .gradle-home/. Ничего не
-# скачивается и не ставится: если тулчейна нет, скрипт честно сообщает, чего
-# не хватает, и выходит с кодом 1.
+# Требуются инструменты из scripts/install-toolchain.sh. Gradle и зависимости
+# загружаются при первой сборке. Общий сценарий установки см. в docs/APK.md.
 #
 #   ./build-android.sh              debug APK (свой debug-ключ, ставится на телефон)
 #   ./build-android.sh release      release APK, подписанный своим ключом
 #   ./build-android.sh genkey       создать только свой разработческий ключ
 #
-# SKIP_WEB=1 — не пересобирать веб (взять то, что уже лежит в
-# android/app/src/main/assets/public). Полезно, пока чужие правки в App.tsx
-# ссылаются на ещё не написанные модули: нативную часть это не меняет.
-#
-# Ключ подписи лежит ВНЕ репозитория (../rezhim-signing/), файл секретов с
-# правами 600. Пароли не попадают ни в командную строку, ни в вывод.
-#
-# Существующие scripts/ не трогаются.
+# SKIP_WEB=1 — только для локальной отладки с готовой веб-частью.
+# Ключ подписи находится в исключённом из Git каталоге .rezhim-signing/
+# или доверенном REZHIM_SIGN_DIR. Пароли не попадают в командную строку и вывод.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
 MODE="${1:-debug}"
+case "$MODE" in
+  debug|release|genkey) ;;
+  *) echo "Неизвестный режим: $MODE (ожидается debug | release | genkey)" >&2; exit 1 ;;
+esac
+if [ "$MODE" = release ] && [ "${SKIP_WEB:-0}" = 1 ]; then
+  echo "Подписанный релиз нельзя собирать со старыми веб-ресурсами (SKIP_WEB=1)." >&2
+  exit 1
+fi
 # Ключ вне отслеживаемых исходников. Родительский каталог здесь только для
 # чтения, поэтому берём каталог внутри репозитория, который .gitignore
 # исключает целиком (.rezhim-signing/, *.keystore, signing.env). Переопределяется
@@ -45,7 +46,8 @@ need "$SDK/platforms"            "Android SDK platforms: $SDK/platforms"
 need "$SDK/build-tools"          "Android SDK build-tools: $SDK/build-tools"
 need "$SDK/platform-tools/adb"   "Android platform-tools: $SDK/platform-tools/adb"
 need "$ROOT/android/gradlew"     "Gradle wrapper проекта: $ROOT/android/gradlew"
-if [ "${SKIP_WEB:-0}" != "1" ]; then
+if [ "$MODE" != genkey ] && [ "${SKIP_WEB:-0}" != "1" ]; then
+  need "$ROOT/node_modules/.bin/tsc"  "node_modules/.bin/tsc (нужен pnpm install)"
   need "$ROOT/node_modules/.bin/vite" "node_modules/.bin/vite (нужен pnpm install)"
   need "$ROOT/node_modules/.bin/cap"  "node_modules/.bin/cap (нужен pnpm install)"
 fi
@@ -73,9 +75,6 @@ BUILD_TOOLS="$(ls -1 "$SDK/build-tools" | sort -V | tail -1)"
 AAPT="$SDK/build-tools/$BUILD_TOOLS/aapt"
 APKSIGNER="$SDK/build-tools/$BUILD_TOOLS/apksigner"
 ZIPALIGN="$SDK/build-tools/$BUILD_TOOLS/zipalign"
-
-# pnpm-состояние тоже держим в репозитории.
-printf 'store-dir=.pnpm-store\ncache-dir=.cache/pnpm\nstate-dir=.state/pnpm\n' > .npmrc
 
 # ------------------------------------------------------------- секреты подписи
 # Файл секретов: KEYSTORE_PASSWORD=... KEY_PASSWORD=... (права 600).
@@ -127,22 +126,22 @@ genkey() {
 }
 
 # ------------------------------------------------------------------- веб-сборка
-# Только vite build: корневой tsc на время чужих незавершённых правок падает на
-# чужих импортах и не является доказательством нативной сборки.
 # genkey веб не трогает вообще.
 if [ "$MODE" = "genkey" ]; then
   :
 elif [ "${SKIP_WEB:-0}" = "1" ]; then
-  # Веб не пересобираем (чужие незавершённые импорты в App.tsx), но cap sync
-  # всё равно нужен: он переносит capacitor.config.ts и манифест в Android.
   if [ -f "$ROOT/dist/index.html" ] && [ -x "$ROOT/node_modules/.bin/cap" ]; then
     echo "== веб: vite build пропущен (SKIP_WEB=1), cap sync по существующему dist/"
     "$ROOT/node_modules/.bin/cap" sync android
+  elif [ ! -f "$ROOT/android/app/src/main/assets/public/index.html" ]; then
+    echo "Нет готовых веб-ассетов. Соберите без SKIP_WEB=1." >&2
+    exit 1
   else
     echo "== веб: пропущен (SKIP_WEB=1), используются уже синхронизированные ассеты"
   fi
 else
-  echo "== веб (vite build)"
+  echo "== веб (tsc -b, vite build)"
+  "$ROOT/node_modules/.bin/tsc" -b
   "$ROOT/node_modules/.bin/vite build"
   echo "== синхронизация в Android"
   "$ROOT/node_modules/.bin/cap" sync android
@@ -151,11 +150,6 @@ fi
 printf 'sdk.dir=%s\n' "$SDK" > android/local.properties
 
 # --------------------------------------------------------------------- gradle
-case "$MODE" in
-  debug|release|genkey) ;;
-  *) echo "Неизвестный режим: $MODE (ожидается debug | release | genkey)" >&2; exit 1 ;;
-esac
-
 if [ "$MODE" != "genkey" ]; then
   ( cd android && ./gradlew --no-daemon "assemble$(echo "${MODE^}")" )
 else

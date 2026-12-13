@@ -133,7 +133,7 @@ type Result = { errors: string[]; file?: ExportFile }
 function validateFile(raw: unknown): Result {
   if (!isPlainObject(raw)) return { errors: ['файл не является объектом JSON'] }
   const obj = raw
-  if (obj.app !== 'rezhim') return { errors: ['это не выгрузка «Режима» (нет поля app)'] }
+  if (obj.app !== 'rezhim') return { errors: ['это не выгрузка «Баюна» (нет поля app)'] }
   if (typeof obj.schemaVersion !== 'number') return { errors: ['нет поля schemaVersion'] }
   if (obj.schemaVersion > EXPORT_SCHEMA_VERSION) {
     return {

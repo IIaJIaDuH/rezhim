@@ -2,10 +2,12 @@ import type { CapacitorConfig } from '@capacitor/cli'
 
 const config: CapacitorConfig = {
   appId: 'ru.zoz.rezhim',
-  appName: 'Режим',
+  appName: 'Баюн',
   webDir: 'dist',
   android: {
     allowMixedContent: false,
+    // Native bridge logs otherwise contain exported journal text in debug builds.
+    loggingBehavior: 'none',
   },
   plugins: {
     // Значения читает нативный код @capacitor/local-notifications.

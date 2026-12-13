@@ -5,8 +5,11 @@ import { act, createElement, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeAll, describe, expect, it } from 'vitest'
 import Now from './Now.tsx'
+import { FamilyContext, authorLabel } from '../components/FamilyContext.tsx'
+import { exchangeText } from '../components/FamilyHandoff.tsx'
+import { memberIdSync } from '../lib/db.ts'
 import { DEFAULT_CHILD, type ChildSettings, type SleepRow, type Snapshot } from '../lib/model.ts'
-import { fromDayInput } from '../ui/format.ts'
+import { fromDayInput, toDateInput } from '../ui/format.ts'
 import type { ScreenBase } from '../ui/types.ts'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -231,5 +234,62 @@ describe('«Сейчас»: мелочи', () => {
     expect(localStorage.getItem('rezhim.feedTimer')).toContain('breast_r')
     localStorage.clear()
     await view.unmount()
+  })
+})
+
+describe('«Сейчас»: передача смены', () => {
+  const family = {
+    selfId: 'me',
+    members: [{ id: 'me', name: 'Лена' }, { id: 'other', name: 'Ваня' }],
+    conflicts: [{ id: 'case', entity: 'feed' as const, authors: [], entityIds: [], message: '' }],
+  }
+  const now = at(2026, 12, 6, 10)
+  const iso = (hour: number, minute = 0) => new Date(at(2026, 12, 6, hour, minute)).toISOString()
+
+  it('показывает последние записи каждого вида, ночь через полночь и авторов без UUID', async () => {
+    const props = screen(BASE, now, [{ ...sleep('s', iso(-1, 30), iso(5), 'night'), byMember: 'other' }])
+    const meta = { byMember: 'me', rev: 1, updatedAt: iso(9), deletedAt: null, tz: 'UTC' }
+    const feed = { ...meta, kind: 'bottle' as const, amountMl: 90, durationSec: null, note: '' }
+    props.data.snapshot!.feeds = [
+      { ...feed, id: '1', at: iso(9, 5) },
+      { ...feed, id: '2', at: iso(8), amountMl: 45 },
+      { ...feed, id: '3', at: iso(9, 30), deletedAt: iso(9, 31), amountMl: 10 },
+    ]
+    props.data.snapshot!.diapers = [{ ...meta, id: 'd', at: iso(9, 20), kind: 'dirty', byMember: 'foreign-id' }]
+    const view = await mount(createElement(FamilyContext.Provider, { value: family }, createElement(Now, props)))
+    const panel = [...view.container.querySelectorAll('h2')].find((h) => h.textContent === 'Передача смены')!.closest('section')!
+    const rows = [...panel.querySelectorAll('li')].map(text)
+    expect(rows).toHaveLength(3)
+    expect(rows[0]).toContain('вчера · 23:30 → 05:00')
+    expect(rows[0]).toContain('ночной сон · 5 ч 30 мин · Ваня')
+    expect(rows[1]).toContain('09:05')
+    expect(rows[1]).toContain('90 мл · Лена (вы)')
+    expect(rows[2]).toContain('09:20')
+    expect(rows[2]).toContain('грязный · автор неизвестен')
+    expect(text(panel)).not.toContain('foreign-id')
+    expect(text(panel)).toContain('Сверьте журнал')
+    await view.unmount()
+  })
+
+  it('не приписывает несинхронизированную запись второму родителю', () => {
+    expect(authorLabel(memberIdSync(), family)).toBe('это устройство')
+    expect(authorLabel('other', { ...family, selfId: null })).toBeNull()
+  })
+
+  it('отличает офлайн, сбой, пустую очередь до первого обмена и устаревший снимок', () => {
+    const state = { connected: true, authorized: true, phase: 'idle' as const, pendingCount: 0, error: null, lastSync: now }
+    expect(exchangeText(state, true, now)).toContain('Обмен с сервером: 10:00')
+    expect(exchangeText({ ...state, lastSync: null }, true, now)).toContain('Первого обмена ещё не было')
+    const offline = exchangeText({ ...state, pendingCount: 2 }, false, now)
+    expect(offline).toContain('Нет сети')
+    expect(offline).toContain('Не отправлено: 2')
+    expect(exchangeText({ ...state, error: 'internal' }, true, now)).toContain('Не удалось обновить записи')
+    expect(exchangeText({ ...state, lastSync: now - 180_000 }, true, now)).toContain('могут быть новые записи')
+    expect(exchangeText({ ...state, lastSync: now + 180_000 }, true, now)).toContain('Проверьте время')
+  })
+
+  it('не смещает календарную дату рождения и отбрасывает несуществующий день', () => {
+    expect(toDateInput('2026-06-09')).toBe('2026-06-09')
+    expect(toDateInput('2026-02-30')).toBe('')
   })
 })

@@ -52,9 +52,10 @@ describe('недоношенность', () => {
   })
 
   it('до 3 мес возраст от ПДР, дальше фактический', () => {
-    const pre = kid({ birthAt: new Date(START).toISOString(), edd: new Date(START + 42 * MS_DAY).toISOString() })
-    expect(correctedAgeDays(pre, START + 42 * MS_DAY)).toBe(0)
-    expect(correctedAgeDays(pre, START + 120 * MS_DAY)).toBe(120)
+    // Reproduce local calendar dates, independently of UTC offset and DST.
+    const pre = kid({ birthAt: '2026-03-01', edd: '2026-04-12' })
+    expect(correctedAgeDays(pre, new Date(2026, 3, 12, 12).getTime())).toBe(0)
+    expect(correctedAgeDays(pre, new Date(2026, 5, 29, 12).getTime())).toBe(120)
   })
 })
 

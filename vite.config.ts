@@ -21,8 +21,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icons/icon-48.png', 'icons/apple-touch-icon.png'],
       manifest: {
-        name: 'Режим — сон малыша',
-        short_name: 'Режим',
+        name: 'Баюн — дневник сна малыша',
+        short_name: 'Баюн',
         description: 'Окна бодрствования, план дня и журнал сна малыша. Работает оффлайн, данные на устройстве.',
         lang: 'ru',
         dir: 'ltr',

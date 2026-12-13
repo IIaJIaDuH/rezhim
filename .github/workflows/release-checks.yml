@@ -1,0 +1,249 @@
+name: Release checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rezhim-release-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install locked dependencies
+        run: |
+          npm install --global pnpm@10.0.0
+          pnpm install --frozen-lockfile
+          npm --prefix apps/server ci
+      - name: Test and build PWA
+        run: |
+          pnpm typecheck
+          pnpm test
+          pnpm build
+      - name: Test sync server and two offline clients
+        run: |
+          npm --prefix apps/server run typecheck
+          npm --prefix apps/server test
+          npm --prefix apps/server run build
+          node integration/run.mjs
+      - name: Test and package the deploy bundle
+        run: |
+          python3 -m unittest discover -s deploy/tests
+          bash package-release.sh --check
+          bash package-release.sh
+      - name: Cold-start the unpacked release and checksum it
+        run: |
+          bash deploy/smoke-release.sh artifacts/rezhim-web-server-*.tar.gz
+          cd artifacts
+          sha256sum rezhim-web-server-*.tar.gz > SHA256SUMS
+      - name: Test the archive through local HTTPS, nginx and two Chromium profiles
+        run: |
+          python3 -m venv "$RUNNER_TEMP/staging"
+          source "$RUNNER_TEMP/staging/bin/activate"
+          python -m pip install --disable-pip-version-check playwright==1.57.0
+          python -m playwright install --with-deps --only-shell chromium
+          sudo apt-get update -qq
+          mkdir -p "$RUNNER_TEMP/stage-nginx"
+          (
+            cd "$RUNNER_TEMP/stage-nginx"
+            apt-get download nginx nginx-common
+            for pkg in ./*.deb; do dpkg-deb -x "$pkg" .; done
+          )
+          export NGINX_BIN="$RUNNER_TEMP/stage-nginx/usr/sbin/nginx"
+          export NGINX_MIME_TYPES="$RUNNER_TEMP/stage-nginx/etc/nginx/mime.types"
+          python -u e2e/staging.py artifacts/rezhim-web-server-*.tar.gz
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rezhim-deploy-bundle
+          path: |
+            artifacts/rezhim-web-server-*.tar.gz
+            artifacts/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Build PWA
+        run: |
+          npm install --global pnpm@10.0.0
+          pnpm install --frozen-lockfile
+          pnpm build
+      - name: Check real browser flows on the production build
+        run: |
+          npm install --prefix "$RUNNER_TEMP/rezhim-browser" --no-save --package-lock=false playwright-core@1.57.0
+          QA_MODULE="$RUNNER_TEMP/rezhim-browser/node_modules/playwright-core"
+          node "$QA_MODULE/cli.js" install --with-deps chromium
+          export PLAYWRIGHT_MODULE="$QA_MODULE/index.mjs"
+          export CHROMIUM_PATH="$(node -p "require(process.argv[1]).chromium.executablePath()" "$QA_MODULE")"
+          export QA_OUTPUT_DIR="$RUNNER_TEMP/rezhim-ui-report"
+          node e2e/smoke.mjs
+      - uses: actions/upload-artifact@v6
+        if: ${{ always() }}
+        with:
+          name: rezhim-ui-report
+          path: ${{ runner.temp }}/rezhim-ui-report
+          if-no-files-found: ignore
+          retention-days: 7
+  android-debug:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache Gradle dependencies and validate the wrapper
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
+      - name: Provision Android SDK 37
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
+      - name: Build production web assets and sync Capacitor
+        run: |
+          npm install --global pnpm@10.0.0
+          pnpm install --frozen-lockfile
+          pnpm build
+          pnpm exec cap sync android
+      - name: Build debug APK and compile the unsigned release
+        shell: bash
+        run: |
+          cd android
+          build() { bash gradlew :app:assembleDebug :app:assembleRelease --no-daemon --max-workers=2; }
+          log="$RUNNER_TEMP/gradle-first.log"
+          # One delayed retry for a transient repository response only. No mirrors,
+          # no forced refresh, no retry for compilation, signature or lint failures.
+          if build 2>&1 | tee "$log"; then
+            :
+          else
+            rc=$?
+            grep -Eq "Could not (GET|HEAD) 'https://(repo[.]maven[.]apache[.]org/maven2|dl[.]google[.]com/dl/android/maven2)/" "$log" || exit "$rc"
+            if grep -Eqi 'Retry-After:|Compilation failed|lint found errors|verification failed' "$log"; then
+              exit "$rc"
+            elif grep -q 'Received status code 429 from server' "$log"; then
+              delay=300
+            elif grep -Eq 'Received status code 5[0-9]{2} from server' "$log"; then
+              delay=60
+            else
+              exit "$rc"
+            fi
+            echo "::warning::Dependency repository unavailable; retrying once in ${delay}s."
+            sleep "$delay"
+            build
+          fi
+          test -s app/build/outputs/apk/release/app-release-unsigned.apk
+      - name: Verify debug signature, manifest and embedded PWA
+        shell: bash
+        run: |
+          apk=android/app/build/outputs/apk/debug/app-debug.apk
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/rezhim-badging.txt"
+          grep -F "package: name='ru.zoz.rezhim.debug'" "$RUNNER_TEMP/rezhim-badging.txt"
+          grep -E "targetSdkVersion:'37([.]0)?'" "$RUNNER_TEMP/rezhim-badging.txt"
+          grep -F "application-label:'Баюн · Тест'" "$RUNNER_TEMP/rezhim-badging.txt"
+          grep -F "launchable-activity: name='ru.zoz.rezhim.MainActivity'" "$RUNNER_TEMP/rezhim-badging.txt"
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > "$RUNNER_TEMP/rezhim-manifest.txt"
+          grep -F 'ru.zoz.rezhim.debug.fileprovider' "$RUNNER_TEMP/rezhim-manifest.txt"
+          grep -F 'ru.zoz.rezhim.debug.localnotifications.fileprovider' "$RUNNER_TEMP/rezhim-manifest.txt"
+          apkanalyzer manifest print "$apk" > "$RUNNER_TEMP/rezhim-merged.xml"
+          python3 scripts/verify-android-manifest.py "$RUNNER_TEMP/rezhim-merged.xml"
+          unzip -p "$apk" assets/capacitor.config.json | jq -e '.android.loggingBehavior == "none"'
+          unzip -p "$apk" assets/public/index.html | cmp - dist/index.html
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rezhim-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  android-smoke:
+    needs: android-debug
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v7
+        with:
+          name: rezhim-debug-apk
+          path: android-artifact
+      - name: Grant the ephemeral runner group access to KVM
+        run: |
+          sudo chgrp "$(id -gn)" /dev/kvm
+          sudo chmod g+rw /dev/kvm
+          test -w /dev/kvm
+      - name: Install the exact test APK and exercise the Capacitor WebView
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: default
+          arch: x86_64
+          disable-linux-hw-accel: false
+          disable-animations: false
+          emulator-boot-timeout: 360
+          script: node e2e/android-smoke.mjs
+
+  github-beta:
+    # An explicit marker on the merge commit opts in. PRs never publish anything.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, '[publish-beta]')
+    needs: [verify, browser, android-debug, android-smoke]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: rezhim-deploy-bundle
+          path: release
+      - uses: actions/download-artifact@v7
+        with:
+          name: rezhim-debug-apk
+          path: android-artifact
+      - name: Publish a GitHub prerelease, not a deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(jq -er '.version | select(test("^[0-9]+[.][0-9]+[.][0-9]+$"))' package.json)"
+          tag="v$version-beta"
+          git ls-remote --exit-code origin "refs/tags/$tag" > "$RUNNER_TEMP/rezhim-tag.txt" && status=0 || status=$?
+          if [[ "$status" != 2 ]]; then
+            echo "Refusing to publish: tag already exists or remote is unavailable." >&2
+            exit 1
+          fi
+          (cd release && sha256sum -c SHA256SUMS)
+          mv android-artifact/app-debug.apk "release/rezhim-$version-test.apk"
+          (cd release && sha256sum "rezhim-$version-test.apk" >> SHA256SUMS)
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --latest=false --title "Баюн v$version · семейная бета" \
+            --notes-file docs/GITHUB-BETA.md release/rezhim-web-server-*.tar.gz \
+            "release/rezhim-$version-test.apk" release/SHA256SUMS

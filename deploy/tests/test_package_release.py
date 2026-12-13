@@ -337,7 +337,10 @@ class ReleasePackagingTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('systemd-analyze'), 'Нет установленного systemd-analyze')
     def test_rendered_systemd_unit_validates_without_install_or_start(self):
         text = (MODULE_PATH.parent / 'systemd/rezhim-server.service.template').read_text()
-        values = {'__NODE_BIN__': '/usr/bin/node'}
+        node = shutil.which('node')
+        self.assertIsNotNone(node, 'Для проверки systemd требуется Node.js в PATH')
+        node = os.path.abspath(node)
+        values = {'__NODE_BIN__': node}
         for marker, value in values.items():
             text = text.replace(marker, value)
         # Комментарий о __PLACEHOLDER__ остаётся справочным; директивы не содержат маркеров.
@@ -347,7 +350,8 @@ class ReleasePackagingTests(unittest.TestCase):
         self.assertIn('REZHIM_DB=/var/lib/rezhim/rezhim.sqlite', directives)
         self.assertIn('REZHIM_PORT=8787', directives)
         self.assertIn('REZHIM_ALLOW_LOOPBACK_SETUP=false', directives)
-        self.assertIn('ExecStartPre=/usr/bin/node /opt/rezhim/current/deploy/check-server-env.mjs', directives)
+        self.assertIn(f'ExecStartPre={node} /opt/rezhim/current/deploy/check-server-env.mjs', directives)
+        self.assertIn(f' {node} /opt/rezhim/current/apps/server/dist/index.js', directives)
         unit = self.put('validation/rezhim-server.service', text)
         result = subprocess.run(['systemd-analyze', 'verify', '--man=no', str(unit)], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)

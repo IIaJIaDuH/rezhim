@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { version as appVersion } from '../../package.json'
 import type { ChildSettings } from '../lib/model.ts'
 import { validateChild } from '../lib/model.ts'
 import { saveSettings } from '../lib/repository.ts'
@@ -15,8 +16,11 @@ import { Empty, ErrorView, Loading } from '../components/States.tsx'
 import { Field, Modal, inputClass } from '../components/Modal.tsx'
 import { AppIcon, type AppIconName } from '../components/ui/AppIcon.tsx'
 import { AppCard } from '../components/ui/Surface.tsx'
-import { downloadText, errorMessage, fromDayInput, parseHHMM, toDateInput } from '../ui/format.ts'
+import { saveExportFile } from '../lib/exportFile.ts'
+import { errorMessage, fromDayInput, parseHHMM, toDateInput } from '../ui/format.ts'
 import type { ThemeChoice } from '../ui/theme.ts'
+import { CameraCard } from '../features/camera/CameraCard.tsx'
+import { MuseSummaryCard } from '../features/muse/MuseSummaryCard.tsx'
 import type { ScreenBase } from '../ui/types.ts'
 
 const THEMES: readonly { id: ThemeChoice; label: string; hint: string }[] = [
@@ -45,6 +49,8 @@ export default function Settings({ data, now }: ScreenBase) {
   const [errors, setErrors] = useState<string[]>([])
   const [note, setNote] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [exporting, setExporting] = useState(false)
+  const [exportStatus, setExportStatus] = useState<string | null>(null)
   const [importState, setImportState] = useState<{ text: string } | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -102,15 +108,23 @@ export default function Settings({ data, now }: ScreenBase) {
   }
 
   async function download(kind: 'json' | 'csv') {
-    setNote(null)
+    if (exporting) return
+    setExporting(true)
+    setExportStatus(null)
     try {
       const stamp = toDateInput(new Date().toISOString())
-      if (kind === 'json') downloadText(`rezhim-${stamp}.json`, await exportJson(), 'application/json')
-      else downloadText(`rezhim-${stamp}.csv`, await exportCsv(), 'text/csv')
+      const text = kind === 'json' ? await exportJson() : await exportCsv()
+      const result = await saveExportFile(kind, stamp, text)
+      if (result === 'cancelled') {
+        setExportStatus('Сохранение отменено.')
+        return
+      }
       triggerHaptic('light', preferences.haptics)
-      setNote('файл сохранён на устройство')
+      setExportStatus(result === 'saved' ? 'Файл сохранён.' : 'Загрузка передана браузеру.')
     } catch (e) {
-      setNote(errorMessage(e))
+      setExportStatus(errorMessage(e))
+    } finally {
+      setExporting(false)
     }
   }
 
@@ -391,6 +405,9 @@ export default function Settings({ data, now }: ScreenBase) {
         <FamilySyncPanel client={syncClient} />
       </AppCard>
 
+      <CameraCard />
+      <MuseSummaryCard snapshot={snapshot} />
+
       {/* Карточка 6: Перенос данных */}
       <AppCard className="flex flex-col gap-3">
         <SectionTitle icon="download" title="Перенос данных" />
@@ -399,19 +416,20 @@ export default function Settings({ data, now }: ScreenBase) {
           Импорт JSON заменяет содержимое базы, поэтому спрашиваем подтверждение.
         </p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => void download('json')} className="tap tile inline-flex items-center gap-2 rounded-2xl px-4 text-[15px] font-medium">
+          <button type="button" disabled={exporting} onClick={() => void download('json')} className="tap tile inline-flex items-center gap-2 rounded-2xl px-4 text-[15px] font-medium">
             <AppIcon name="download" className="h-4 w-4 text-[var(--accent)]" />
             <span>Скачать JSON</span>
           </button>
-          <button type="button" onClick={() => void download('csv')} className="tap tile inline-flex items-center gap-2 rounded-2xl px-4 text-[15px] font-medium">
+          <button type="button" disabled={exporting} onClick={() => void download('csv')} className="tap tile inline-flex items-center gap-2 rounded-2xl px-4 text-[15px] font-medium">
             <AppIcon name="download" className="h-4 w-4 text-[var(--accent)]" />
             <span>Скачать CSV</span>
           </button>
-          <button type="button" onClick={() => fileRef.current?.click()} className="tap tile inline-flex items-center gap-2 rounded-2xl px-4 text-[15px] font-medium">
+          <button type="button" disabled={exporting} onClick={() => fileRef.current?.click()} className="tap tile inline-flex items-center gap-2 rounded-2xl px-4 text-[15px] font-medium">
             <AppIcon name="upload" className="h-4 w-4 text-[var(--accent)]" />
             <span>Импортировать JSON</span>
           </button>
         </div>
+        {exportStatus && <p role="status" className="text-sm text-[var(--ink)]">{exportStatus}</p>}
         <input
           ref={fileRef}
           id="import-file"
@@ -471,8 +489,8 @@ export default function Settings({ data, now }: ScreenBase) {
       {/* Карточка 7: О приложении */}
       <AppCard className="flex flex-col gap-1.5 !p-4">
         <div className="flex items-center justify-between gap-2 text-[13.5px] font-semibold text-[var(--ink)]">
-          <span>Режим · Живой режим</span>
-          <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--muted)]">MIT · v0.2.0</span>
+          <span>Баюн · Дневник сна</span>
+          <span className="rounded-full bg-[var(--surface-muted)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--muted)]">MIT · v{appVersion}</span>
         </div>
         <p className="text-[12.5px] leading-relaxed text-[var(--muted)]">
           Окна и нормы — ориентировочные, не цель и не медицинская рекомендация. Приложение не ставит диагнозов.

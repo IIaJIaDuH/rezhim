@@ -5,8 +5,9 @@ import { act, createElement, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import Journal from './Journal.tsx'
+import { DEFAULT_CHILD } from '../lib/model.ts'
 import { db } from '../lib/db.ts'
-import { deleteEntry, loadSnapshot, saveFeed, saveSleep } from '../lib/repository.ts'
+import { deleteEntry, loadSnapshot, saveFeed, saveSettings, saveSleep } from '../lib/repository.ts'
 import type { ScreenBase } from '../ui/types.ts'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -271,6 +272,71 @@ describe('Журнал: автор записи', () => {
     expect(t).not.toContain('null')
     expect(t).toContain('11:00')
     void id
+    await view.unmount()
+  })
+})
+
+describe('Журнал: запись задним числом', () => {
+  const button = (container: HTMLElement, label: string) =>
+    [...container.querySelectorAll('button')].find((b) => b.textContent?.trim() === label)!
+  const open = async (container: HTMLElement) => {
+    await click(button(container, 'Записать задним числом'))
+    return dialog()
+  }
+  beforeEach(async () => {
+    await saveSettings({ ...DEFAULT_CHILD, name: 'Мира', birthAt: '2026-06-09' })
+  })
+
+  it('сохраняет выбранное местное время, объём и заметку, поддерживает отмену', async () => {
+    const view = await mountJournal()
+    const d = await open(view.container)
+    expect(d.querySelector<HTMLInputElement>('#past-at')!.value).toBe('2026-12-06T11:50')
+    await click(button(d, '30 мин назад'))
+    await typeInto(d.querySelector('#past-amount')!, '75')
+    await typeInto(d.querySelector('#past-note')!, 'смесь')
+    await submit(d.querySelector('form')!)
+    expect((await loadSnapshot()).feeds).toMatchObject([{ kind: 'bottle', at: at(11, 30), amountMl: 75, note: 'смесь' }])
+    expect(view.pushes).toHaveLength(1)
+    await view.pushes[0]![2]()
+    expect((await loadSnapshot()).feeds).toHaveLength(0)
+    await view.unmount()
+  })
+
+  it('записывает завершённый сон через полночь отдельно от текущего таймера', async () => {
+    const timer = await saveSleep({ kind: 'nap', startAt: at(11), endAt: null })
+    const view = await mountJournal()
+    const d = await open(view.container)
+    await click(button(d, 'Сон'))
+    await submit(d.querySelector('form')!)
+    expect(text(d)).toContain('Сон пересекается')
+    await typeInto(d.querySelector('#past-at')!, '2026-12-05T23:50')
+    await typeInto(d.querySelector('#past-end')!, '2026-12-05T23:40')
+    await submit(d.querySelector('form')!)
+    expect(text(d)).toContain('позже начала')
+    await typeInto(d.querySelector('#past-end')!, '2026-12-06T00:40')
+    await submit(d.querySelector('form')!)
+    const rows = (await loadSnapshot()).sleeps
+    expect(rows).toHaveLength(2)
+    expect(rows.find((s) => s.id === timer)?.endAt).toBeNull()
+    expect(rows.find((s) => s.id !== timer)).toMatchObject({ startAt: at(-1, 50), endAt: at(0, 40) })
+    expect(view.pushes).toHaveLength(1)
+    await view.unmount()
+  })
+
+  it('отвергает будущее и дату до рождения, после исправления создаёт одну запись', async () => {
+    const view = await mountJournal()
+    const d = await open(view.container)
+    await click(button(d, 'Подгузник'))
+    await typeInto(d.querySelector('#past-at')!, '2026-12-06T12:01')
+    await submit(d.querySelector('form')!)
+    expect(text(d)).toContain('ещё не наступило')
+    await typeInto(d.querySelector('#past-at')!, '2026-06-08T23:59')
+    await submit(d.querySelector('form')!)
+    expect(text(d)).toContain('раньше дня рождения')
+    expect(view.pushes).toHaveLength(0)
+    await click(button(d, 'Час назад'))
+    await submit(d.querySelector('form')!)
+    expect((await loadSnapshot()).diapers).toMatchObject([{ at: at(11), kind: 'wet' }])
     await view.unmount()
   })
 })

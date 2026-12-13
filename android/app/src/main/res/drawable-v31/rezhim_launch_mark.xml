@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/rezhim_mark">
+    <target android:name="cradle" android:animation="@animator/rezhim_rock"/>
+    <target android:name="sleeper" android:animation="@animator/rezhim_settle"/>
+    <target android:name="ray" android:animation="@animator/rezhim_glint"/>
+</animated-vector>
