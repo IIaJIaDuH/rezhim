@@ -381,20 +381,17 @@ export async function runScenarios(h) {
     return { ...style, ratio, minimum }
   }))
 
-  await test('family: backdated feeding appears in handoff and can be undone', () => fresh(async ({ page }) => {
-    const handoff = page.getByRole('heading', { name: 'Передача смены', exact: true })
-    await visible(handoff)
+  await test('family: backdated feeding is available without family sync and can be undone', () => fresh(async ({ page }) => {
     await page.getByRole('button', { name: 'Записать задним числом', exact: true }).click()
     const dialog = page.getByRole('dialog', { name: 'Записать задним числом', exact: true })
     await dialog.getByRole('button', { name: '30 мин назад', exact: true }).click()
     await dialog.getByLabel('Объём, мл (необязательно)', { exact: true }).fill('70')
     await dialog.getByRole('button', { name: 'Сохранить', exact: true }).click()
     await dialog.waitFor({ state: 'hidden' })
-    const recent = handoff.locator('../..').getByRole('listitem').filter({ hasText: 'Кормление' })
+    const recent = page.getByRole('listitem').filter({ hasText: /70 мл/ })
     await visible(recent.getByText('09:30', { exact: true }))
-    await visible(recent.getByText(/70 мл/))
     await page.getByRole('button', { name: 'Отменить', exact: true }).click()
-    await visible(recent.getByText('Нет записей', { exact: true }))
+    await recent.waitFor({ state: 'hidden' })
   }))
 
   await test('muse: preview minimum local aggregates and copy only on click', () => fresh(async ({ page }) => {
