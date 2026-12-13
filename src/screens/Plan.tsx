@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
 import { correctedAgeDays } from '../lib/age.ts'
-import { SHORT_NAP_MIN, bandFor } from '../lib/bands.ts'
+import { GRID, LEARNING_RECENT_DAYS, SHORT_NAP_MIN, bandFor } from '../lib/bands.ts'
 import { bedtimeBounds, compensate, cycleMode, dayAnchors, planWarnings, type Block, type Entry, type PlanInput } from '../lib/engine.ts'
-import { historyOf } from '../lib/dayPlan.ts'
+import { historyOf, shortNapIndex, type DayPlan } from '../lib/dayPlan.ts'
 import { dayWindows } from '../lib/statistics.ts'
 import { useNotificationRuntime } from '../components/NotificationRuntime.tsx'
 import { Empty, ErrorView, Loading } from '../components/States.tsx'
@@ -10,7 +10,7 @@ import { Field, Modal, inputClass } from '../components/Modal.tsx'
 import { DayOverview } from '../components/plan/DayOverview.tsx'
 import { AppIcon, type AppIconName } from '../components/ui/AppIcon.tsx'
 import { AppCard, HeroCard, StatusPill } from '../components/ui/Surface.tsx'
-import { clockOnAxis, durationText, errorMessage, parseHHMM, plural, toHHMM } from '../ui/format.ts'
+import { clockOnAxis, durationText, errorMessage, parseHHMM, toHHMM } from '../ui/format.ts'
 import type { ScreenBase } from '../ui/types.ts'
 
 const LABEL = { wake: 'бодрствование', nap: 'сон', feed: 'кормление', night: 'ночь' } as const
@@ -102,15 +102,20 @@ export default function Plan({ data, now }: ScreenBase) {
   const anchors = dayAnchors(history, now)
   const warnings = planWarnings(input)
 
-  const baseNaps = base.filter((b) => b.kind === 'nap' && b.minutes > 0)
-  const shortIndex = baseNaps.findIndex((n) => n.minutes < SHORT_NAP_MIN)
+  const shortIndex = shortNapIndex(base, anchors)
 
   const nowMin = new Date(now).getHours() * 60 + new Date(now).getMinutes()
   const skippable = new Set(
     base.filter((b) => b.kind === 'nap' && b.minutes > 0 && b.start > nowMin && !anchors.blocks.some((a) => a.start === b.start)).map((b) => b.start),
   )
 
-  const anchorStarts = new Set(anchors.blocks.map((a) => a.start))
+  // Выезд может обрезать блок. В таком случае прогноз не помечаем фактом.
+  const anchorStarts = new Set(anchors.blocks
+    .filter((a) => blocks.some((b) => b.kind === 'nap' && b.start === a.start && b.minutes === a.minutes))
+    .map((a) => a.start))
+  const lastNap = blocks.filter((b) => b.kind === 'nap' && anchorStarts.has(b.start)).at(-1)
+  const next = blocks.find((b) => (b.kind === 'nap' || b.kind === 'night') && b.start > nowMin && !anchorStarts.has(b.start))
+  const decision = adjustmentText(resolved)
   const dayStart = blocks[0]?.start ?? 0
   let nowOnAxis = nowMin
   if (nowOnAxis < dayStart) nowOnAxis += 1440
@@ -145,10 +150,36 @@ export default function Plan({ data, now }: ScreenBase) {
       {/* Обзорная 24-часовая шкала суток */}
       <HeroCard className="flex flex-col gap-3 !p-4 sm:!p-5">
         <DayOverview blocks={blocks} anchorStarts={anchorStarts} nowMin={nowMin} />
-        <p className="text-[13px] leading-snug text-[var(--muted)]">
-          Факт суток стал якорем: {anchors.blocks.length} {plural(anchors.blocks.length, ['сон', 'сна', 'снов'])} уже в плане,
-          остаток подстроен под них. Все времена кратны 5 мин.
-        </p>
+        <section className="flex flex-col gap-1.5" aria-live="polite" aria-labelledby="plan-basis">
+          {next && (
+            <p className="text-[16px] font-semibold tabular-nums">
+              {next.kind === 'nap' ? 'Следующий сон' : 'Отбой'} по плану в {clockOnAxis(next.start)}
+            </p>
+          )}
+          <h2 id="plan-basis" className="text-[14px] font-semibold text-[var(--accent)]">
+            {decision ? 'Почему план изменился?' : 'Почему такой план?'}
+          </h2>
+          {decision ? (
+            <p className="text-[14px] leading-snug">{decision}</p>
+          ) : dayPlan.choice ? (
+            <p className="text-[14px] leading-snug">Выбранная поправка не подошла к текущему дню. Показан план без неё.</p>
+          ) : lastNap ? (
+            <p className="text-[14px] leading-snug">
+              Учли записанный сон с {clockOnAxis(lastNap.start)} до {clockOnAxis(lastNap.start + lastNap.minutes)}.
+            </p>
+          ) : null}
+          <p className="text-[13.5px] leading-snug text-[var(--muted)]">{windowText(resolved.wakeWindow)}</p>
+        </section>
+        {dayPlan.choice && (
+          <button
+            type="button"
+            onClick={() => void dayPlan.reset().catch((e) => setNote(errorMessage(e)))}
+            className="tap tile inline-flex items-center gap-1.5 self-start rounded-2xl px-4 text-[14.5px] font-medium"
+          >
+            <AppIcon name="rotateCcw" className="h-4 w-4 text-[var(--accent)]" />
+            <span>Вернуть план</span>
+          </button>
+        )}
       </HeroCard>
 
       {warnings.length > 0 ? (
@@ -161,25 +192,6 @@ export default function Plan({ data, now }: ScreenBase) {
               </li>
             ))}
           </ul>
-        </AppCard>
-      ) : null}
-
-      {choice !== null ? (
-        <AppCard variant="accent" className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex min-w-[10rem] flex-1 items-center gap-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--accent-soft)] text-[var(--accent)]" aria-hidden="true">
-              <AppIcon name="sparkles" className="h-4 w-4" />
-            </span>
-            <p className="text-[14px] font-medium text-[var(--ink)]">применено: {choice.label}</p>
-          </div>
-          <button
-            type="button"
-            onClick={() => void dayPlan.reset().catch((e) => setNote(errorMessage(e)))}
-            className="tap tile inline-flex items-center gap-1.5 rounded-2xl px-4 text-[14.5px] font-medium"
-          >
-            <AppIcon name="rotateCcw" className="h-4 w-4 text-[var(--accent)]" />
-            <span>Вернуть план</span>
-          </button>
         </AppCard>
       ) : null}
 
@@ -250,7 +262,6 @@ export default function Plan({ data, now }: ScreenBase) {
                     </span>
                     <span className="min-w-0 flex-1 break-words">
                       {LABEL[b.kind]}
-                      {b.regression ? <span className="font-normal text-[13px] text-[var(--muted)]"> · окна короче</span> : null}
                       {isFact ? <span className="font-normal text-[13px] text-[var(--color-sleep)]"> · факт</span> : null}
                       {isCurrent ? <span className="font-normal text-[13px] text-[var(--accent)]"> · сейчас</span> : null}
                     </span>
@@ -322,6 +333,44 @@ export default function Plan({ data, now }: ScreenBase) {
   )
 }
 
+/** Текст берём из тех же значений, что и шкалу, а не из сохранённого label.
+ *  После правки истории прежний выбор мог исчезнуть или дать другие часы. */
+function windowText({ source, minutes, historyWeight, beforeCorrection }: DayPlan['wakeWindow']): string {
+  const duration = durationText(minutes)
+  if (source === 'manual') return `Окно бодрствования задано вручную: ${duration}.`
+  const percent = Math.round(historyWeight * 100)
+  const basis = source === 'history'
+    ? `Учли записи за последние ${LEARNING_RECENT_DAYS} дней (${percent} %) и возраст (${100 - percent} %).`
+    : 'Ориентируемся на возраст.'
+  const correction = beforeCorrection === null ? '' : ` вместо ${durationText(beforeCorrection)} с учётом возрастной поправки`
+  return `${basis} Базовое окно бодрствования: ${duration}${correction}.`
+}
+
+function adjustmentText({ choice, base, blocks }: DayPlan): string | null {
+  if (!choice) return null
+  if (choice.kind === 'skip-nap') {
+    return `Вы отметили «не спал» в ${clockOnAxis(choice.at)}. Этот сон убрали из плана.`
+  }
+  if (choice.kind === 'travel') {
+    const start = Math.round(choice.from / GRID) * GRID
+    const nap = blocks.find((b) => b.kind === 'nap' && b.start === start)
+    return nap ? `На время выезда запланировали сон с ${clockOnAxis(start)} до ${clockOnAxis(start + nap.minutes)}.` : null
+  }
+  const nap = base.filter((b) => b.kind === 'nap' && b.minutes > 0)[choice.shortNapIndex]
+  if (!nap) return null
+  const bedtime = choice.reason === 'earlier-bedtime'
+  const after = (row: Block) => row.kind === (bedtime ? 'night' : 'nap') && row.start >= nap.start + nap.minutes
+  const from = base.find(after)
+  const to = blocks.find(after)
+  const reason = `После короткого сна (${durationText(nap.minutes)})`
+  const target = bedtime ? 'отбой' : 'следующий сон'
+  if (from && to && from.start !== to.start) {
+    return `${reason} перенесли ${target} с ${clockOnAxis(from.start)} на ${clockOnAxis(to.start)}.`
+  }
+  if (to) return `${reason} запланировали ${target} на ${clockOnAxis(to.start)}.`
+  return `${reason} пересчитали остаток дня. Ещё один дневной сон не поместился.`
+}
+
 function CompensationSection({
   base,
   input,
@@ -340,11 +389,11 @@ function CompensationSection({
   return (
     <AppCard variant="accent" className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-[16px] font-semibold text-[var(--ink)]">Короткий сон — два выхода</h2>
+        <h2 className="text-[16px] font-semibold text-[var(--ink)]">{options.length > 1 ? 'Короткий сон — два выхода' : 'Короткий сон'}</h2>
         <StatusPill tone="sleep">мягкая подстройка</StatusPill>
       </div>
       <p className="text-[13.5px] text-[var(--muted)]">
-        сон {durationText(base.filter((b) => b.kind === 'nap')[shortIndex]?.minutes ?? 0)} — короче {SHORT_NAP_MIN} мин. Оба варианта пересобирают остаток дня.
+        сон {durationText(base.filter((b) => b.kind === 'nap')[shortIndex]?.minutes ?? 0)} — короче {SHORT_NAP_MIN} мин. Можно пересчитать остаток дня.
       </p>
       <div className="grid gap-2 sm:grid-cols-2">
         {options.map((option) => (

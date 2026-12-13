@@ -4,6 +4,8 @@ import { deleteEntry, restoreEntry, saveDiaper, saveFeed, saveSleep } from '../l
 import { triggerHaptic } from '../lib/appearance/haptics.ts'
 import { useAtmosphere } from '../hooks/useAtmosphere.ts'
 import { Empty, ErrorView, Loading } from '../components/States.tsx'
+import { useFamily, authorLabel } from '../components/FamilyContext.tsx'
+import { PastEntryButton } from '../components/PastEntryButton.tsx'
 import { Field, Modal, inputClass } from '../components/Modal.tsx'
 import { AppIcon, type AppIconName } from '../components/ui/AppIcon.tsx'
 import { AppCard } from '../components/ui/Surface.tsx'
@@ -72,6 +74,7 @@ function rowBadgeClass(type: Row['type']): string {
 
 export default function Journal({ data, now, undo }: ScreenBase) {
   const { snapshot, loading, error, refresh } = data
+  const family = useFamily()
   const { preferences } = useAtmosphere()
   const [filter, setFilter] = useState<FilterId>('all')
   const [editing, setEditing] = useState<Row | null>(null)
@@ -134,6 +137,12 @@ export default function Journal({ data, now, undo }: ScreenBase) {
         </span>
       </header>
 
+      <PastEntryButton
+        now={now} birthAt={snapshot.child.birthAt} undo={undo.push}
+        initialType={filter === 'all' ? 'feed' : filter}
+        onSaved={(type) => { if (filter !== 'all') setFilter(type) }}
+      />
+
       <div className="flex flex-wrap gap-2" role="group" aria-label="Фильтр записей">
         {FILTERS.map((f) => (
           <button
@@ -164,6 +173,7 @@ export default function Journal({ data, now, undo }: ScreenBase) {
 
               <ul className="divide-y divide-[var(--line)]">
                 {list.map((row) => {
+                  const author = authorLabel(row.entry.byMember, family)
                   const startClock = hhmm(row.type === 'sleep' ? row.entry.startAt : row.entry.at)
                   const endClock = row.type === 'sleep' && row.entry.endAt ? hhmm(row.entry.endAt) : null
                   return (
@@ -188,7 +198,10 @@ export default function Journal({ data, now, undo }: ScreenBase) {
                           {endClock ? <span className="block text-[11.5px] font-normal">→ {endClock}</span> : null}
                         </span>
 
-                        <span className="min-w-0 flex-1 break-words font-medium text-[var(--ink)]">{summary(row)}</span>
+                        <span className="min-w-0 flex-1 break-words font-medium text-[var(--ink)]">
+                          {summary(row)}
+                          {author && <span className="block text-[13px] font-normal text-[var(--muted)]">Запись: <bdi>{author}</bdi></span>}
+                        </span>
 
                         <AppIcon name="chevronRight" className="h-4 w-4 shrink-0 text-[var(--muted)] opacity-65" />
                       </button>

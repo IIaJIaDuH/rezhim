@@ -35,7 +35,14 @@
         </provider>
     </application>
 
-    <!-- Permissions. Разрешения только под уведомления-будильники (ТЗ §11):
+    <!-- Камера разрешается только по запросу пользователя в настройках приложения.
+         Не требуем камеру для установки и не запрашиваем микрофон. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
+    <!-- Остальные разрешения: уведомления-будильники (ТЗ §11):
          POST_NOTIFICATIONS — показ с Android 13; SCHEDULE_EXACT_ALARM — точные
          будильники с Android 12 (даются в настройках «Будильники и
          напоминания», приложение открывает этот экран по запросу родителя);

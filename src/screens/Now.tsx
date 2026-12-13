@@ -8,6 +8,9 @@ import { deleteEntry, saveDiaper, saveFeed, startSleep, stopSleep } from '../lib
 import { dayWindows } from '../lib/statistics.ts'
 import { triggerHaptic } from '../lib/appearance/haptics.ts'
 import { useAtmosphere } from '../hooks/useAtmosphere.ts'
+import { FamilyHandoff } from '../components/FamilyHandoff.tsx'
+import { useFamily } from '../components/FamilyContext.tsx'
+import { PastEntryButton } from '../components/PastEntryButton.tsx'
 import { Arc } from '../components/Arc.tsx'
 import { Empty, ErrorView, Loading } from '../components/States.tsx'
 import { usePlanBlocks } from '../components/NotificationRuntime.tsx'
@@ -90,6 +93,7 @@ function phaseIconName(phase: string): AppIconName {
 
 export default function Now({ data, now, undo, onNavigate }: ScreenBase) {
   const { snapshot, loading, error, refresh } = data
+  const family = useFamily()
   const { state: atmosphere, preferences } = useAtmosphere()
   const planBlocks = usePlanBlocks()
   const [busy, setBusy] = useState(false)
@@ -144,6 +148,7 @@ export default function Now({ data, now, undo, onNavigate }: ScreenBase) {
   }, [sleeps, feeds, diapers, now])
 
   const recentEvents = useMemo(() => {
+    if (family.selfId) return []
     type RecentItem = {
       key: string
       kind: 'sleep' | 'feed' | 'diaper'
@@ -197,7 +202,7 @@ export default function Now({ data, now, undo, onNavigate }: ScreenBase) {
       })
     }
     return items.sort((a, b) => b.atMs - a.atMs).slice(0, 3)
-  }, [sleeps, feeds, diapers])
+  }, [sleeps, feeds, diapers, family.selfId])
 
   if (loading && !snapshot) return <Loading />
   if (error) return <ErrorView message={error} onRetry={() => void refresh()} />
@@ -340,6 +345,8 @@ export default function Now({ data, now, undo, onNavigate }: ScreenBase) {
         childName={child.name}
         age={ageText(child.birthAt, now)}
       />
+
+      {family.selfId && <FamilyHandoff snapshot={snapshot} now={now} onNavigate={onNavigate} />}
 
       {/* Главная Hero-карточка состояния и управления сном */}
       <HeroCard className="flex flex-col gap-3 !p-4 sm:!p-5">
@@ -493,6 +500,8 @@ export default function Now({ data, now, undo, onNavigate }: ScreenBase) {
         </div>
       </HeroCard>
 
+      <PastEntryButton now={now} birthAt={child.birthAt} undo={undo.push} />
+
       {/* Быстрая запись: кормление и подгузник */}
       <div className="grid gap-4 md:grid-cols-2">
         <AppCard variant="accent" className="flex flex-col gap-3">
@@ -596,7 +605,7 @@ export default function Now({ data, now, undo, onNavigate }: ScreenBase) {
 
       {/* Сводка дня и последние события — только при наличии реальных записей */}
       {hasAnyRecordedEvents ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className={family.selfId ? 'grid gap-4' : 'grid gap-4 md:grid-cols-2'}>
           <AppCard className="flex flex-col gap-3">
             <h2 className="eyebrow">Сегодня</h2>
             <dl className="grid grid-cols-3 gap-2 text-center">
@@ -621,7 +630,7 @@ export default function Now({ data, now, undo, onNavigate }: ScreenBase) {
             </dl>
           </AppCard>
 
-          <AppCard className="flex flex-col gap-2">
+          {!family.selfId && <AppCard className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
               <h2 className="eyebrow">Последние события</h2>
               {onNavigate ? (
@@ -656,7 +665,7 @@ export default function Now({ data, now, undo, onNavigate }: ScreenBase) {
                 </li>
               ))}
             </ul>
-          </AppCard>
+          </AppCard>}
         </div>
       ) : null}
 

@@ -30,8 +30,8 @@ export ANDROID_HOME="$SDK"
 export ANDROID_SDK_ROOT="$SDK"
 export PATH="$JAVA_HOME/bin:$SDK/cmdline-tools/latest/bin:$SDK/platform-tools:$PATH"
 
-yes | sdkmanager --sdk_root="$SDK" --licenses >/dev/null 2>&1 || true
-yes | sdkmanager --sdk_root="$SDK" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+sdkmanager --sdk_root="$SDK" --licenses
+yes | sdkmanager --sdk_root="$SDK" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
 
 "$JAVA_HOME/bin/javac" -version
 sdkmanager --sdk_root="$SDK" --list_installed

@@ -49,13 +49,6 @@ async function freshDb() {
   return instance
 }
 
-/** ISO на «минуту суток» от сегодняшней полуночи (локально). */
-const iso = (minutes: number): string => {
-  const d = new Date()
-  d.setHours(0, 0, 0, 0)
-  return new Date(d.getTime() + minutes * 60_000).toISOString()
-}
-
 describe('настройки', () => {
   it('пустой ребёнок в начале — пустой, ничего не выдумано', async () => {
     const snap = await loadSnapshot()
@@ -440,8 +433,8 @@ const soon = (minutes: number): string => new Date(Date.now() + minutes * 60_000
 describe('инвариант снов держится на всех путях записи (ревью D4/D5)', () => {
   it('startSleep не начинает сон поверх записанного', async () => {
     const repo = createRepository(await freshDb())
-    await repo.saveSleep({ startAt: iso(9 * 60), endAt: iso(10 * 60), kind: 'nap' })
-    await expect(repo.startSleep('nap', iso(9 * 60 + 30))).rejects.toBeInstanceOf(ValidationError)
+    await repo.saveSleep({ startAt: soon(-90), endAt: soon(-30), kind: 'nap' })
+    await expect(repo.startSleep('nap', soon(-60))).rejects.toThrow(/пересекается/)
   })
 
   it('stopSleep не закрывает сон поверх следующего', async () => {

@@ -23,11 +23,14 @@ import {
 
 const MS_DAY = 86_400_000
 const MS_MIN = 60_000
-const START = Date.parse('2026-01-01T00:00:00.000Z')
+// «Сейчас» — местная полночь; birthAt и edd — календарные даты, не
+// мгновения. В Америке полночь UTC была ещё вчера, ломая случай age=0.
+const START = new Date(2026, 0, 1).getTime()
+const fixtureDate = (offsetDays: number) => new Date(Date.UTC(2026, 0, 1) + offsetDays * MS_DAY).toISOString()
 
 const child = (age: number, pre = false): Child => ({
-  birthAt: new Date(pre ? START : START - age * MS_DAY).toISOString(),
-  edd: pre ? new Date(START + 42 * MS_DAY).toISOString() : null,
+  birthAt: fixtureDate(pre ? 0 : -age),
+  edd: pre ? fixtureDate(42) : null,
   sex: 'm',
   softMode: false,
 })
@@ -288,7 +291,7 @@ describe('корректность входа', () => {
     expect(planInputError(input(200, 1260, 400))).toContain('отбой должен быть позже подъёма')
     expect(planInputError(input(200, 420, 900))).toContain('не помещается ни один сон')
     expect(planInputError({ ...input(200), child: { birthAt: 'не дата', edd: null, sex: null, softMode: false } })).toContain('дата родов')
-    expect(planInputError({ ...input(200), child: { birthAt: new Date(START + MS_DAY).toISOString(), edd: null, sex: null, softMode: false } })).toContain('в будущем')
+    expect(planInputError({ ...input(200), child: { birthAt: fixtureDate(1), edd: null, sex: null, softMode: false } })).toContain('в будущем')
     expect(planInputError(pin(200, 400, 1260, { manualWindowMin: 3 }))).toContain('ручное окно')
   })
 
@@ -530,7 +533,7 @@ describe('E5: недоношенный без ПДР — явная ошибка
   })
 
   it('с ПДР — в порядке; доношенный без ПДР — в порядке', () => {
-    expect(childAgeError(kid(10, { gestationWeeks: 32, edd: new Date(START + 42 * MS_DAY).toISOString() }), START)).toBeNull()
+    expect(childAgeError(kid(10, { gestationWeeks: 32, edd: fixtureDate(42) }), START)).toBeNull()
     expect(childAgeError(kid(10, { gestationWeeks: 38, edd: null }), START)).toBeNull()
     expect(childAgeError(kid(10), START)).toBeNull()
   })

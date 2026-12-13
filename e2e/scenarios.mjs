@@ -381,6 +381,89 @@ export async function runScenarios(h) {
     return { ...style, ratio, minimum }
   }))
 
+  await test('family: backdated feeding appears in handoff and can be undone', () => fresh(async ({ page }) => {
+    const handoff = page.getByRole('heading', { name: 'Передача смены', exact: true })
+    await visible(handoff)
+    await page.getByRole('button', { name: 'Записать задним числом', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Записать задним числом', exact: true })
+    await dialog.getByRole('button', { name: '30 мин назад', exact: true }).click()
+    await dialog.getByLabel('Объём, мл (необязательно)', { exact: true }).fill('70')
+    await dialog.getByRole('button', { name: 'Сохранить', exact: true }).click()
+    await dialog.waitFor({ state: 'hidden' })
+    const recent = handoff.locator('../..').getByRole('listitem').filter({ hasText: 'Кормление' })
+    await visible(recent.getByText('09:30', { exact: true }))
+    await visible(recent.getByText(/70 мл/))
+    await page.getByRole('button', { name: 'Отменить', exact: true }).click()
+    await visible(recent.getByText('Нет записей', { exact: true }))
+  }))
+
+  await test('muse: preview minimum local aggregates and copy only on click', () => fresh(async ({ page }) => {
+    await u.addSleep(page)
+    await u.tab(page, 'Настройки')
+    await page.evaluate(() => {
+      window.summaryCopies = []
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => {
+        window.summaryCopies.push(text)
+      } } })
+    })
+    const outgoing = []
+    page.on('request', (request) => {
+      if (!request.url().startsWith(baseURL + '/')) outgoing.push(request.url())
+    })
+    await page.getByRole('button', { name: 'Подготовить сводку', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Сводка для Muse', exact: true })
+    const preview = dialog.getByLabel('Текст сводки', { exact: true })
+    await visible(preview)
+    const text = await preview.inputValue()
+    assert.match(text, /Сон по записям: 20 мин/)
+    assert.doesNotMatch(text, /QA Fixture|2026-|Кормлени|подгузни/i)
+    assert.deepEqual(await page.evaluate(() => window.summaryCopies), [])
+    await dialog.getByRole('button', { name: 'Скопировать текст', exact: true }).click()
+    await visible(dialog.getByText(/Скопировано\. Ничего не отправлено/))
+    assert.deepEqual(await page.evaluate(() => window.summaryCopies), [text])
+    assert.deepEqual(outgoing, [])
+  }))
+
+  await test('camera: user gesture only, live preview, one local still and cleanup', () => fresh(async ({ page }) => {
+    const outgoing = []
+    page.on('request', (request) => {
+      if (!request.url().startsWith(baseURL + '/')) outgoing.push(request.url())
+    })
+    await page.evaluate(() => {
+      const media = navigator.mediaDevices
+      const capture = media.getUserMedia.bind(media)
+      window.cameraProbe = { requests: [], streams: [] }
+      media.getUserMedia = async (constraints) => {
+        window.cameraProbe.requests.push(constraints)
+        const stream = await capture(constraints)
+        window.cameraProbe.streams.push(stream)
+        return stream
+      }
+    })
+    await u.tab(page, 'Настройки')
+    await page.getByRole('button', { name: 'Открыть лупу', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: 'Лупа', exact: true })
+    await visible(dialog)
+    assert.equal(await page.evaluate(() => window.cameraProbe.requests.length), 0)
+    await dialog.getByRole('button', { name: 'Включить камеру', exact: true }).click()
+    const shot = dialog.getByRole('button', { name: 'Стоп-кадр', exact: true })
+    await visible(shot)
+    await shot.click()
+    await visible(dialog.getByRole('img', { name: 'Временный стоп-кадр', exact: true }))
+    const result = await page.evaluate(() => ({
+      captures: window.cameraProbe.requests,
+      tracks: window.cameraProbe.streams.flatMap((stream) => stream.getTracks().map((track) => [track.kind, track.readyState])),
+    }))
+    assert.equal(result.captures.length, 1)
+    assert.equal(result.captures[0].audio, false)
+    assert.deepEqual(result.tracks, [['video', 'ended']])
+    await dialog.getByRole('button', { name: 'Убрать кадр', exact: true }).click()
+    await dialog.waitFor({ state: 'hidden' })
+    assert.equal(await page.getByRole('img', { name: 'Временный стоп-кадр', exact: true }).count(), 0)
+    assert.deepEqual(outgoing, [])
+    return { requests: result.captures.length, tracks: result.tracks, outgoing: outgoing.length }
+  }))
+
   // Each geometry assertion has its own result. A failing narrow screen does not
   // suppress screenshots of the remaining screens/breakpoints/themes.
   for (const width of [360, 768, 1024, 1440]) for (const theme of ['light', 'dark']) {

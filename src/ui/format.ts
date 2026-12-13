@@ -2,6 +2,8 @@
  * Форматирование и локальные сутки. Всё «время суток» в UI — локальное,
  * а не UTC-остаток (docs/DESIGN.md §5).
  */
+import { calendarDay } from '../lib/age.ts'
+
 export const MS_MIN = 60_000
 export const MS_DAY = 86_400_000
 export const MINUTES_PER_DAY = 1440
@@ -144,10 +146,8 @@ export function clockOnAxis(minutes: number): string {
 /** Значение для <input type="date"> из ISO-метки. */
 export function toDateInput(iso: string | null): string {
   if (!iso) return ''
-  const ms = Date.parse(iso)
-  if (!Number.isFinite(ms)) return ''
-  const d = new Date(ms)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  const ms = iso.length === 10 ? calendarDay(iso) : Date.parse(iso)
+  return Number.isFinite(ms) ? dayKeyLocal(ms) : ''
 }
 
 /** Из <input type="date"> в ISO полдень локального времени (середина суток,
@@ -186,6 +186,8 @@ export const DIAPER_KIND_LABEL = { wet: 'мокрый', dirty: 'грязный',
 
 /** Локальная календарная дата без времени: сравнение дней, не мгновений. */
 function localDay(iso: string): number {
+  // Bare dates are local calendar days, not UTC midnight.
+  if (iso.length === 10) return calendarDay(iso)
   const ms = Date.parse(iso)
   if (!Number.isFinite(ms)) return Number.NaN
   const d = new Date(ms)

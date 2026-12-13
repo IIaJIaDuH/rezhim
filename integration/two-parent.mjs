@@ -96,9 +96,10 @@ async function device(name) {
   const local = repo.createRepository(database)
   // У каждого устройства своё хранилище синхронизации — как два разных браузера,
   // иначе общий lease считается соседней вкладкой и второй клиент ждёт.
-  const client = createFamilySyncClient({ storage: new SyncStorage(`sync-${dbName}`), online: () => true })
+  let online = true
+  const client = createFamilySyncClient({ storage: new SyncStorage(`sync-${dbName}`), online: () => online })
   await client.configure(createLocalSyncAdapter(database), new RezhimTransport())
-  return { name, database, local, client }
+  return { name, database, local, client, setOnline(value) { online = value } }
 }
 
 const syncNow = async (client) => {
@@ -137,7 +138,27 @@ try {
   await syncNow(b.client)
   let seen = (await b.local.loadSnapshot()).sleeps.find((s) => s.id === sleepId)
   check('партнёр видит запись', seen !== undefined)
-  eq('автор записи сохранён', seen?.byMember, (await a.local.loadSnapshot()).child === null ? undefined : seen?.byMember)
+  const author = a.client.getSnapshot().member?.id
+  check('автор записи сохранён', !!author && seen?.byMember === author)
+
+  // Новая запись задним числом переживает офлайн, доезжает без дубля
+  // и сохраняет время самого события, а не дату отправки.
+  a.setOnline(false)
+  const feedingAt = new Date(Date.now() - 30 * 60_000).toISOString()
+  const feedingId = await a.local.saveFeed({ at: feedingAt, kind: 'bottle', amountMl: 70, durationSec: null, note: '' })
+  await a.client.sync(true).catch(() => undefined)
+  await syncNow(b.client)
+  check('без сети кормление сразу видно у автора', (await a.local.loadSnapshot()).feeds.some((row) => row.id === feedingId))
+  check('до обмена кормление не видно партнёру', (await b.local.loadSnapshot()).feeds.every((row) => row.id !== feedingId))
+  a.setOnline(true)
+  await syncNow(a.client)
+  await syncNow(b.client)
+  await syncNow(a.client)
+  await syncNow(b.client)
+  const mirroredFeeds = (await b.local.loadSnapshot()).feeds.filter((row) => row.id === feedingId)
+  eq('после повторного обмена ровно одно кормление', mirroredFeeds.length, 1)
+  check('у кормления сохранены время, автор и объём', !!author && mirroredFeeds[0]?.byMember === author &&
+    mirroredFeeds[0]?.at === feedingAt && mirroredFeeds[0]?.amountMl === 70)
 
   // 3. офлайн-правки разных полей не затирают друг друга
   const baseRow = (await b.local.loadSnapshot()).sleeps.find((s) => s.id === sleepId)

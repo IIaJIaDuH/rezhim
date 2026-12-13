@@ -1,11 +1,11 @@
 # Сборка и установка APK
 
-Сборка идёт целиком внутри репозитория: JDK 21, Android SDK 35 и Gradle живут в `.toolchain/`,
+Сборка идёт целиком внутри репозитория: JDK 21, Android SDK 37.0 и Gradle живут в `.toolchain/`,
 `.gradle-home/`, `.android/`. Ни root, ни sudo, ни Android Studio не нужны — `$HOME` на этой машине
 только для чтения, поэтому HOME подменяется на `.home/`.
 
 ```bash
-bash scripts/install-toolchain.sh   # один раз: JDK + cmdline-tools + platform 35
+bash scripts/install-toolchain.sh   # один раз: JDK + cmdline-tools + platform 37.0
 HOME=$PWD/.home bash scripts/build-apk.sh
 ```
 

@@ -17,6 +17,8 @@ import { AppIcon, type AppIconName } from '../components/ui/AppIcon.tsx'
 import { AppCard } from '../components/ui/Surface.tsx'
 import { downloadText, errorMessage, fromDayInput, parseHHMM, toDateInput } from '../ui/format.ts'
 import type { ThemeChoice } from '../ui/theme.ts'
+import { CameraCard } from '../features/camera/CameraCard.tsx'
+import { MuseSummaryCard } from '../features/muse/MuseSummaryCard.tsx'
 import type { ScreenBase } from '../ui/types.ts'
 
 const THEMES: readonly { id: ThemeChoice; label: string; hint: string }[] = [
@@ -390,6 +392,9 @@ export default function Settings({ data, now }: ScreenBase) {
       <AppCard className="flex flex-col gap-3">
         <FamilySyncPanel client={syncClient} />
       </AppCard>
+
+      <CameraCard />
+      <MuseSummaryCard snapshot={snapshot} />
 
       {/* Карточка 6: Перенос данных */}
       <AppCard className="flex flex-col gap-3">

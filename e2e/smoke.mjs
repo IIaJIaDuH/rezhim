@@ -92,7 +92,7 @@ try {
   await mkdir(output, { recursive: true })
   if (!process.env.BASE_URL) await startPreview()
   const { chromium } = await import(isAbsolute(modulePath) ? pathToFileURL(modulePath).href : modulePath)
-  browser = await chromium.launch({ executablePath: chromiumPath, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage'] })
+  browser = await chromium.launch({ executablePath: chromiumPath, headless: true, args: ['--no-sandbox', '--disable-dev-shm-usage', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
   report.browser = browser.version()
   const { runScenarios } = await import('./scenarios.mjs')
   await Promise.race([runScenarios({ assert, test, createSession, closeSession, visible, textContains, screenshot, auditLayout, poll, report, baseURL, output }), interrupted])

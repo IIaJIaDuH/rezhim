@@ -11,7 +11,7 @@ export ANDROID_USER_HOME="$ROOT/.android"
 export XDG_CONFIG_HOME="$ROOT/.config"
 export XDG_CACHE_HOME="$ROOT/.cache"
 export XDG_STATE_HOME="$ROOT/.state"
-export GRADLE_OPTS="-Dhttps.proxyHost=127.0.0.1 -Dhttps.proxyPort=10808 -Dhttp.proxyHost=127.0.0.1 -Dhttp.proxyPort=10808"
+# Если нужен прокси, передайте GRADLE_OPTS из своего окружения.
 mkdir -p "$ANDROID_USER_HOME" "$XDG_CONFIG_HOME"
 
 printf 'store-dir=.pnpm-store\ncache-dir=.cache/pnpm\nstate-dir=.state/pnpm\n' > .npmrc

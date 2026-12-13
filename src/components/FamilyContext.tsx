@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import { memberIdSync } from '../lib/db.ts'
 import type { SyncConflict, SyncMember } from '../lib/sync/types.ts'
 
 /**
@@ -26,16 +27,17 @@ export function useFamily(): FamilyValue {
 
 /**
  * Подпись автора записи. Известное имя участника — как есть, себя помечаем
- * «(вы)», неизвестный id — нейтральное «Участник», а не сырой UUID.
+ * «(вы)», неизвестный id — нейтральное «автор неизвестен», а не сырой UUID.
  */
 export function authorLabel(byMember: string, family: FamilyValue): string | null {
-  if (!byMember) return null
+  if (!byMember || !family.selfId) return null
   if (byMember === family.selfId) {
     const self = family.members.find((m) => m.id === byMember)
     return self ? `${self.name} (вы)` : 'вы'
   }
   const known = family.members.find((m) => m.id === byMember)
   if (known) return known.name
-  // Партнёр есть, а имени сервер не вернул — его запись, но имя неизвестно.
-  return family.members.length > 1 ? 'Партнёр' : 'Участник'
+  // Локальный id устройства до первого pull не совпадает с серверным id родителя.
+  // Не приписываем ни его, ни автора из старого импорта другому родителю.
+  return byMember === memberIdSync() ? 'это устройство' : 'автор неизвестен'
 }
